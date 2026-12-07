@@ -29,11 +29,11 @@ flowchart LR
         direction TB
         VAD["Silero VAD +<br/>English turn detector"] --> STT["Groq Whisper<br/>large-v3-turbo"]
         STT --> G["LangGraph graph<br/>(LLMAdapter, Groq gpt-oss-20b)"]
-        G --> TTS["Kokoro TTS<br/>(local container)"]
+        G --> TTS["Groq Orpheus TTS<br/>(fallback: local Kokoro)"]
     end
     G <-->|tools: availability, bookings, handoffs| API["FastAPI"]
     W -->|PUT /calls metrics| API
-    G <-->|search_faq: dense (default) or hybrid| QD[("Qdrant<br/>knowledge base")]
+    G <-->|"search_faq: dense (default) or hybrid"| QD[("Qdrant<br/>knowledge base")]
     W <-->|checkpointer| PG
     API <--> PG[("Postgres 16<br/>app data + checkpoints")]
     B -->|POST /token| API
@@ -42,7 +42,7 @@ flowchart LR
 
 1. The page gets a LiveKit token from `POST /token`, which creates a fresh room. The worker joins every new room automatically.
 2. Silero VAD and LiveKit's English turn-detector model decide when the caller has finished speaking. Groq Whisper then transcribes the audio.
-3. The transcript goes into the LangGraph graph through `livekit-plugins-langchain`'s `LLMAdapter`. The graph's spoken output is streamed to Kokoro TTS and played back to the caller.
+3. The transcript goes into the LangGraph graph through `livekit-plugins-langchain`'s `LLMAdapter`. The graph's spoken output is streamed to Groq Orpheus TTS (local Kokoro takes over if Groq fails) and played back to the caller.
 4. Typed chat arrives on the `lk.chat` text topic and goes through the same graph. Captions are sent on `lk.transcription`.
 
 ### RAG pipeline
@@ -102,7 +102,7 @@ stateDiagram-v2
 | STT | Groq `whisper-large-v3-turbo` (free tier) |
 | LLM | Groq `openai/gpt-oss-20b` via any OpenAI-compatible endpoint |
 | Orchestration | LangGraph 1.x (`StateGraph`, `ToolNode`, Postgres checkpointer) |
-| TTS | Kokoro (`kokoro-fastapi-cpu`, OpenAI-compatible, local) |
+| TTS | Groq Orpheus (`canopylabs/orpheus-v1-english`, ~1 s), with automatic fallback to local Kokoro (`kokoro-fastapi-cpu`); `TTS_PROVIDER=kokoro` for keyless/offline |
 | RAG | Qdrant 1.20 hybrid search: fastembed `BAAI/bge-small-en-v1.5` (384-d dense) + `Qdrant/bm25` (sparse), RRF fusion, `Xenova/ms-marco-MiniLM-L-6-v2` cross-encoder rerank; `RAG_MODE=dense` (default) / `hybrid` / `rerank` (all local ONNX) |
 | Backend | FastAPI, SQLAlchemy 2, Pydantic |
 | Database | Postgres 16 (bookings, calls, handoffs, LangGraph checkpoints) |
@@ -204,7 +204,7 @@ stay available for corpora with more exact terms (drug names, policy numbers).
 
 ```
 voicedesk/
-├── docker-compose.yml     # postgres, qdrant, livekit, api, tts (Kokoro), agent
+├── docker-compose.yml     # postgres, qdrant, livekit, api, tts (Kokoro fallback), agent
 ├── livekit.yaml           # local LiveKit server config
 ├── .env.example
 ├── ruff.toml
@@ -244,7 +244,7 @@ This is a localhost portfolio demo, not a production deployment.
 - **Stale handoffs:** accepting a handoff after the caller has left can re-create the empty room.
 - **Plain HTTP only:** a public deploy needs TLS (e.g. Caddy), `wss://` for LiveKit and a TURN server. Postgres, Qdrant and Kokoro ports are bound to `127.0.0.1`; LiveKit and the API listen on all interfaces.
 - **Fictional hospital, not medical software:** the patient guide and FAQ are made up for the demo. Fees, insurers listed and rules are not a real hospital's. The bot is not a triage tool; red-flag detection is a prompt-level safety net, not a clinical system.
-- **TTS latency:** Kokoro on CPU adds about 3-4 s before each reply. Groq Orpheus TTS or Kokoro on a GPU would cut this.
+- **TTS:** Groq Orpheus needs its terms accepted once in the Groq console and is rate-limited on the free tier; when it fails, the CPU Kokoro fallback adds about 3-4 s per reply.
 - **Deprecated turn detector:** the local `livekit-plugins-turn-detector` English model is deprecated upstream and should be replaced.
 - **English only:** STT, prompts, the knowledge base and the turn detector are all English.
 - **No migrations:** tables are created with `create_all`. There is no Alembic yet.
