@@ -20,6 +20,7 @@ from livekit.plugins.turn_detector.english import EnglishModel
 from agent.metrics import TokenUsage, call_intent, call_metrics
 from graph.graph import build_graph
 from graph.prompts import GREETING
+MAX_CALL_SECONDS = int(os.getenv("MAX_CALL_SECONDS", "600"))  # caps Groq/LiveKit minutes per caller
 DB_URL = os.getenv("DATABASE_URL", "postgresql://voicedesk:voicedesk@localhost:5432/voicedesk")
 from graph.tools import API_URL
 
@@ -163,6 +164,17 @@ async def entrypoint(ctx: JobContext):
     options = room_io.RoomOptions(audio_input=not chat, audio_output=not chat)
     await session.start(room=ctx.room, agent=Agent(instructions=""), room_options=options)  # prompts live in the graph
     await session.say(GREETING)
+
+    async def _time_limit():
+        await asyncio.sleep(MAX_CALL_SECONDS)
+        log.info("call time limit room=%s", ctx.room.name)
+        await session.say("Sorry, we've reached the time limit for this call. Please call again if you need more "
+                          "help. Goodbye.", allow_interruptions=False)
+        await ctx.delete_room()
+
+    limit = asyncio.create_task(_time_limit())
+    tasks.add(limit)
+    ctx.add_shutdown_callback(lambda: limit.cancel())
 
 
 if __name__ == "__main__":

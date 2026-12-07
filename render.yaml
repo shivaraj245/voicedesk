@@ -1,0 +1,30 @@
+# Render Blueprint: the FastAPI app (API + landing/admin/front-desk pages), free plan, deployed from the `prod` branch.
+# Render dashboard -> New -> Blueprint -> pick this repo. Secrets marked sync:false are entered in the dashboard.
+services:
+  - type: web
+    name: voicedesk-api
+    runtime: docker
+    plan: free
+    branch: prod
+    rootDir: api
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: TZ
+        value: Asia/Kolkata  # slot times are business-local
+      - key: DATABASE_URL  # Supabase "Session pooler" URI, ending in ?sslmode=require
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
+      - key: LIVEKIT_PUBLIC_URL  # wss://<project>.livekit.cloud
+        sync: false
+      - key: ADMIN_PASSWORD
+        generateValue: true  # shown in the Render dashboard; used for /admin and /agent
+      - key: TOKEN_LIMIT_PER_IP_HOUR
+        value: "10"
+      - key: TOKEN_LIMIT_PER_DAY
+        value: "300"

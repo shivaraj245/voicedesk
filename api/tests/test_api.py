@@ -117,3 +117,13 @@ def test_service_must_finish_by_closing(client):
     chk = client.get("/availability", params={**day, "service": "health checkup"}).json()["slots"]
     assert slot(14) in chk and slot(16) not in chk and slot(17) not in chk
     assert client.get("/availability", params={**day, "service": "car wash"}).status_code == 422
+
+
+def test_token_rate_limited(client, monkeypatch):
+    import main
+    monkeypatch.setattr(main, "PER_IP_HOUR", 2)
+    main._ip_hits.clear()
+    codes = [client.post("/token", json={"name": "A"}).status_code for _ in range(3)]
+    other = client.post("/token", json={"name": "A"}, headers={"x-forwarded-for": "1.2.3.4"}).status_code
+    assert codes == [200, 200, 429] and other == 200
+    main._ip_hits.clear()

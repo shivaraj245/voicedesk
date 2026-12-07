@@ -1,7 +1,10 @@
 .env
+.env.*
+!.env.example
 .venv*/
 __pycache__/
 *.db
 node_modules/
 .next/
 .pytest_cache/
+!.env.agent.example

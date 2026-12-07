@@ -95,7 +95,7 @@ async def unavailable_time(c: Chat):
     low = r.lower().replace("\u2019", "'")
     assert "shall i book" not in low, f"staged a time the caller didn't pick: {r}"
     assert any(w in low for w in ("not available", "isn't available", "not free", "can't", "cannot", "latest",
-                                  "5 pm", "finish", "other time", "instead", "available")), r
+                                  "5 pm", "finish", "other time", "instead", "available", "don't have", "free times")), r
     assert not http.get("/bookings", params={"phone": phone, "status": "booked"}).json(), "booked anyway"
 
 

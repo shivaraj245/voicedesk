@@ -1,10 +1,12 @@
 import os
+import re
 from datetime import datetime
 
 from sqlalchemy import JSON, Float, Index, String, create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./voicedesk.db")
+# Accept a plain postgres:// URL (Supabase, Neon...) so the API and the agent can share one DATABASE_URL.
+DATABASE_URL = re.sub(r"^postgres(ql)?://", "postgresql+psycopg://", os.getenv("DATABASE_URL", "sqlite:///./voicedesk.db"))
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 Session = sessionmaker(engine, expire_on_commit=False)
 

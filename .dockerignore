@@ -2,3 +2,7 @@
 .venv*
 *.db
 web/
+.env*
+!.env.example
+.git
+scripts/

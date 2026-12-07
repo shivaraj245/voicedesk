@@ -33,7 +33,7 @@ def _m(kind):
 
 def client() -> AsyncQdrantClient:
     global _client
-    _client = _client or AsyncQdrantClient(url=QDRANT_URL)
+    _client = _client or AsyncQdrantClient(url=QDRANT_URL, api_key=os.getenv("QDRANT_API_KEY"))  # key: Qdrant Cloud
     return _client
 
 

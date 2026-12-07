@@ -1,11 +1,13 @@
 import os
 import secrets
+import time as clock
 import uuid
+from collections import defaultdict, deque
 from typing import Literal
 from contextlib import asynccontextmanager
 from datetime import date, datetime, time, timedelta
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
@@ -111,9 +113,37 @@ def health():
     return {"ok": True}
 
 
+# Each /token starts an AI call (Groq + LiveKit minutes), so cap it per IP and per day to protect free quotas.
+# ponytail: in-memory, one API instance; move to Redis/Postgres if the API ever runs on more than one instance.
+PER_IP_HOUR = int(os.getenv("TOKEN_LIMIT_PER_IP_HOUR", "10"))
+PER_DAY = int(os.getenv("TOKEN_LIMIT_PER_DAY", "300"))
+_ip_hits: dict[str, deque] = defaultdict(deque)
+_day_hits: deque = deque()
+
+
+def _hit(q: deque, limit: int, window: float, now: float) -> bool:
+    while q and q[0] <= now - window:
+        q.popleft()
+    if len(q) >= limit:
+        return False
+    q.append(now)
+    return True
+
+
+def _client_ip(request: Request) -> str:
+    # Behind Render's proxy the real client is the last X-Forwarded-For hop (earlier hops are client-supplied).
+    fwd = request.headers.get("x-forwarded-for")
+    return fwd.split(",")[-1].strip() if fwd else request.client.host
+
+
 @app.post("/token")
-def token(body: TokenIn):
+def token(body: TokenIn, request: Request):
     """LiveKit access token for a new room; the agent worker auto-joins every new room."""
+    now = clock.monotonic()
+    if not _hit(_ip_hits[_client_ip(request)], PER_IP_HOUR, 3600, now):
+        raise HTTPException(429, "Too many calls from your network. Please try again in an hour.")
+    if not _hit(_day_hits, PER_DAY, 86400, now):
+        raise HTTPException(429, "The demo has reached today's call limit. Please try again tomorrow.")
     prefix = "chat" if body.mode == "chat" else "call"
     return _join(f"{prefix}-{uuid.uuid4().hex[:8]}", f"user-{uuid.uuid4().hex[:6]}", body.name)
 
@@ -124,6 +154,7 @@ def _join(room: str, identity: str, name: str) -> dict:
         .with_identity(identity)
         .with_name(name)
         .with_grants(lk.VideoGrants(room_join=True, room=room))
+        .with_ttl(timedelta(minutes=10))  # must join within 10 min; can't be stockpiled
         .to_jwt()
     )
     return {"url": os.environ["LIVEKIT_PUBLIC_URL"], "room": room, "token": jwt}

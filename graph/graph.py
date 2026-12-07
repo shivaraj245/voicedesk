@@ -14,7 +14,7 @@ until the caller has spoken since (see tools._guard). Both stagings expire once 
 import os
 from datetime import datetime
 
-from langchain_core.messages import AIMessage, SystemMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
@@ -28,6 +28,9 @@ class State(MessagesState):
     ended: bool
     pending_change: dict | None  # cancel/reschedule staged by its first tool call; runs only after the caller replies
     transfer: str | None  # reason, set by transfer_to_human; the worker hands the room to a person
+
+
+MAX_TURN_CHARS = 1000
 
 
 def default_llm():
@@ -61,7 +64,10 @@ def build_graph(llm=None, checkpointer=None):
         if change:
             pending += f"\nA change is waiting for the caller's yes: {change}"
         system = SystemMessage(SYSTEM.format(now=datetime.now().strftime("%A %Y-%m-%d %H:%M")) + pending)
-        return {"messages": [await model.ainvoke([system, *state["messages"]])], "draft": draft, "pending_change": change}
+        # Cap each caller turn: a pasted wall of text in chat shouldn't burn tokens or smuggle in long instructions.
+        history = [HumanMessage(m.content[:MAX_TURN_CHARS]) if m.type == "human" and isinstance(m.content, str)
+                   and len(m.content) > MAX_TURN_CHARS else m for m in msgs]
+        return {"messages": [await model.ainvoke([system, *history])], "draft": draft, "pending_change": change}
 
     def read_back(state: State):
         d = state["draft"]

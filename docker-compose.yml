@@ -24,6 +24,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://voicedesk:${POSTGRES_PASSWORD:-voicedesk}@postgres:5432/voicedesk
       TZ: Asia/Kolkata  # slot times are business-local
+      TOKEN_LIMIT_PER_IP_HOUR: 1000  # local test suites open many calls; prod default is 10
     ports: ["8000:8000"]
     depends_on:
       postgres: {condition: service_healthy}
@@ -38,7 +39,7 @@ services:
     ports: ["127.0.0.1:8880:8880"]
 
   agent:
-    build: {context: ., dockerfile: agent/Dockerfile}
+    build: .  # root Dockerfile = agent (LiveKit Cloud `lk agent deploy` builds it too)
     env_file: .env
     environment:
       API_URL: http://api:8000
