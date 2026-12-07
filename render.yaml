@@ -5,6 +5,7 @@ services:
     name: voicedesk-api
     runtime: docker
     plan: free
+    region: singapore  # nearest Render region to India and to the Supabase DB (Seoul)
     branch: prod
     rootDir: api
     dockerfilePath: ./Dockerfile

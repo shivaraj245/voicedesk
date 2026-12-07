@@ -1,7 +1,7 @@
 # VoiceDesk agent worker. At the repo root because LiveKit Cloud (`lk agent deploy`) builds ./Dockerfile.
 FROM python:3.12-slim
 WORKDIR /app
-COPY agent/requirements.txt .
+COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY graph/ graph/
 COPY agent/ agent/
