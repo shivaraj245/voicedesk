@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sparkle Home Services</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.24.0/dist/livekit-client.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#fbfaf8; --card:#fff; --text:#14121a; --muted:#6b6878; --line:#ebe8f0;
+    --accent:#5b2ee6; --accent-ink:#fff; --accent-soft:#efeaff; --green:#22a559; --danger:#e5484d;
+    --user:#5b2ee6; --bot:#f3f1f7;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; font:16px/1.6 "Plus Jakarta Sans", system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  a { color:inherit; text-decoration:none; }
+  .wrap { max-width:1200px; margin:0 auto; padding:0 24px; }
+
+  /* nav */
+  header { position:sticky; top:0; z-index:10; background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+  nav { display:flex; align-items:center; gap:32px; height:72px; }
+  .logo { font-weight:800; font-size:20px; display:flex; align-items:center; gap:8px; margin-right:auto; }
+  .logo b { width:30px; height:30px; border-radius:9px; background:var(--accent); color:#fff; display:grid; place-items:center; font-size:16px; }
+  nav .links a { font-weight:600; color:var(--muted); padding:24px 0; margin-left:28px; border-bottom:2px solid transparent; }
+  nav .links a:hover, nav .links a.on { color:var(--text); border-color:var(--accent); }
+  .btn { display:inline-flex; align-items:center; gap:8px; border:0; border-radius:999px; padding:14px 26px; font:inherit; font-weight:700; cursor:pointer; transition:transform .15s, box-shadow .15s; }
+  .btn:hover { transform:translateY(-1px); }
+  .btn.primary { background:var(--accent); color:var(--accent-ink); box-shadow:0 8px 24px -8px var(--accent); }
+  .btn.ghost { background:transparent; color:var(--text); box-shadow:inset 0 0 0 1.5px var(--text); }
+  .btn.small { padding:10px 18px; font-size:14px; }
+
+  /* hero */
+  .hero { display:grid; grid-template-columns:1.15fr 1fr; gap:56px; align-items:center; padding:64px 0 80px; }
+  .hero-img { position:relative; aspect-ratio:4/3; border-radius:28px; overflow:hidden; background:linear-gradient(135deg,#d9cfc3,#8c7a68); }
+  .hero-img img { width:100%; height:100%; object-fit:cover; display:block; }
+  .badge { position:absolute; left:20px; bottom:20px; background:#fffffff0; border-radius:16px; padding:12px 16px; display:flex; gap:12px; align-items:center; box-shadow:0 10px 30px -10px #0004; font-size:14px; }
+  .badge .dot { width:10px; height:10px; border-radius:50%; background:var(--green); box-shadow:0 0 0 4px #22a55933; }
+  .eyebrow { display:inline-block; background:var(--accent-soft); color:var(--accent); font-weight:700; font-size:13px; padding:6px 12px; border-radius:999px; margin-bottom:18px; }
+  h1 { font-size:clamp(40px, 5.2vw, 72px); line-height:1.04; letter-spacing:-0.03em; margin:0 0 20px; font-weight:800; }
+  h1 em { font-style:normal; color:var(--accent); }
+  .lead { color:var(--muted); font-size:18px; max-width:30em; margin:0 0 32px; }
+  .ctas { display:flex; gap:14px; flex-wrap:wrap; }
+  .stats { display:flex; gap:36px; margin-top:40px; }
+  .stats b { display:block; font-size:24px; } .stats span { color:var(--muted); font-size:14px; }
+
+  /* sections */
+  section { padding:72px 0; }
+  h2 { font-size:clamp(28px,3.4vw,40px); letter-spacing:-0.02em; margin:0 0 12px; }
+  .sub { color:var(--muted); margin:0 0 36px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:26px; }
+  .card .ico { width:46px; height:46px; border-radius:14px; background:var(--accent-soft); color:var(--accent); display:grid; place-items:center; font-size:22px; margin-bottom:16px; }
+  .card h3 { margin:0 0 6px; font-size:19px; } .card p { color:var(--muted); margin:0 0 18px; font-size:15px; }
+  .price { font-weight:800; font-size:22px; } .price small { color:var(--muted); font-weight:500; font-size:14px; }
+  .steps .card b { color:var(--accent); font-size:14px; }
+  details { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 22px; margin-bottom:12px; }
+  summary { font-weight:700; cursor:pointer; } details p { color:var(--muted); margin:10px 0 0; }
+  .band { background:var(--text); color:#fff; border-radius:28px; padding:48px; display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap; }
+  .band p { color:#bdb9c9; margin:6px 0 0; }
+  footer { border-top:1px solid var(--line); padding:28px 0; color:var(--muted); font-size:14px; text-align:center; }
+
+  /* floating buttons */
+  .fabs { position:fixed; right:24px; bottom:24px; display:flex; gap:12px; z-index:30; }
+  .fab { width:56px; height:56px; border-radius:50%; border:0; cursor:pointer; display:grid; place-items:center; color:#fff; box-shadow:0 10px 24px -6px #0006; transition:transform .15s; }
+  .fab:hover { transform:scale(1.06); } .fab svg { width:24px; height:24px; }
+  .fab.chat { background:#2f6bff; } .fab.call { background:var(--green); }
+
+  /* call/chat panel */
+  .panel { position:fixed; right:24px; bottom:96px; width:min(380px, calc(100vw - 32px)); height:min(560px, calc(100vh - 140px)); background:var(--card); border-radius:22px; box-shadow:0 24px 60px -12px #0005; display:none; flex-direction:column; overflow:hidden; z-index:30; }
+  .panel.open { display:flex; }
+  .ph { background:var(--accent); color:#fff; padding:16px 18px; display:flex; align-items:center; gap:12px; }
+  .avatar { width:40px; height:40px; border-radius:50%; background:#ffffff26; display:grid; place-items:center; font-weight:800; }
+  .ph .t { flex:1; } .ph .t b { display:block; } .ph .t span { font-size:13px; opacity:.85; }
+  .ph button { background:none; border:0; color:#fff; font-size:22px; cursor:pointer; }
+  .wave { display:flex; gap:3px; align-items:center; height:18px; }
+  .wave i { width:3px; height:4px; background:#fff; border-radius:2px; transition:height .12s; }
+  #log { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:8px; background:var(--bg); }
+  .msg { padding:9px 13px; border-radius:16px; max-width:82%; font-size:15px; white-space:pre-wrap; }
+  .msg.user { background:var(--user); color:#fff; align-self:flex-end; border-bottom-right-radius:4px; }
+  .msg.agent { background:var(--bot); align-self:flex-start; border-bottom-left-radius:4px; }
+  .msg.team { background:#e3f6ea; }
+  .msg.team::before { content:"Team member"; display:block; font-size:11px; font-weight:700; color:var(--green); }
+  .empty { color:var(--muted); text-align:center; margin:auto; font-size:14px; padding:0 20px; }
+  .pf { border-top:1px solid var(--line); padding:12px; display:flex; gap:8px; align-items:center; }
+  .pf input { flex:1; border:1px solid var(--line); border-radius:999px; padding:11px 16px; font:inherit; font-size:15px; outline:none; }
+  .pf input:focus { border-color:var(--accent); }
+  .round { width:42px; height:42px; flex:none; border-radius:50%; border:0; cursor:pointer; display:grid; place-items:center; background:var(--bot); color:var(--text); }
+  .round svg { width:20px; height:20px; } .round.on { background:var(--accent); color:#fff; } .round.end { background:var(--danger); color:#fff; }
+
+  /* chat = text only (no mic, no audio); voice = call (no text box) */
+  .panel.chat #mic, .panel.chat #hang, .panel.chat #wave { display:none; }
+  .panel.voice #text { visibility:hidden; }
+  @media (max-width: 860px) {
+    .hero { grid-template-columns:1fr; gap:32px; padding:32px 0 48px; }
+    .grid3 { grid-template-columns:1fr; }
+    nav .links { display:none; }
+    .band { padding:32px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <nav class="wrap">
+    <a class="logo" href="#"><b>✦</b>Sparkle</a>
+    <div class="links"><a class="on" href="#">Home</a><a href="#services">Services</a><a href="#how">How it works</a><a href="#faq">FAQ</a></div>
+    <button class="btn primary small" data-start="voice">Talk to Us</button>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div class="hero-img">
+      <img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=80" alt="Bright, freshly cleaned living room" onerror="this.remove()">
+      <div class="badge"><span class="dot"></span><div><b>AI receptionist online</b><br><span style="color:var(--muted)">Book by voice in under a minute</span></div></div>
+    </div>
+    <div>
+      <span class="eyebrow">Bengaluru · Mon–Sat, 9 AM–6 PM</span>
+      <h1>Spotless homes, <em>booked by voice</em> in minutes.</h1>
+      <p class="lead">Vetted cleaners, transparent pricing and a quality guarantee on every booking. Just talk to our AI receptionist: no forms, no hold music.</p>
+      <div class="ctas">
+        <button class="btn primary" data-start="voice">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
+          Book a Service</button>
+        <button class="btn ghost" data-start="chat">Chat with Us</button>
+      </div>
+      <div class="stats"><div><b>4.9★</b><span>avg. rating</span></div><div><b>12k+</b><span>homes cleaned</span></div><div><b>&lt;1 min</b><span>to book</span></div></div>
+    </div>
+  </div>
+</main>
+
+<section id="services"><div class="wrap">
+  <h2>Services</h2><p class="sub">Supplies and equipment included. Pay after the job is done.</p>
+  <div class="grid3">
+    <div class="card"><div class="ico">🧽</div><h3>Standard cleaning</h3><p>Dusting, floors, kitchen counters and bathrooms. About 2 hours.</p><div class="price">₹1,499 <small>/ visit</small></div></div>
+    <div class="card"><div class="ico">✨</div><h3>Deep cleaning</h3><p>Everything in standard plus appliances, cabinets, grout, fans and windows. About 4 hours.</p><div class="price">₹3,499 <small>/ visit</small></div></div>
+    <div class="card"><div class="ico">🛋️</div><h3>Sofa cleaning</h3><p>Shampoo and extraction for fabric sofas. About 1 hour.</p><div class="price">₹799 <small>/ 3-seater</small></div></div>
+  </div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <h2>How it works</h2><p class="sub">Your call is answered instantly by an AI receptionist built on LiveKit and LangGraph.</p>
+  <div class="grid3 steps">
+    <div class="card"><b>STEP 1</b><h3>Tell us what you need</h3><p>Say the service and a day. It checks live availability while you talk.</p></div>
+    <div class="card"><b>STEP 2</b><h3>Confirm the details</h3><p>It reads back the time, name and phone number before anything is booked.</p></div>
+    <div class="card"><b>STEP 3</b><h3>Relax</h3><p>Reschedule or cancel any time on the same call, free up to 2 hours before.</p></div>
+  </div>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <h2>Questions</h2><p class="sub">Or just ask the receptionist: it answers from the same FAQ.</p>
+  <details><summary>Do I need to provide cleaning supplies?</summary><p>No. Our team brings all supplies and equipment, including eco-friendly products.</p></details>
+  <details><summary>Which areas do you serve?</summary><p>All of Bengaluru within the outer ring road, plus Whitefield and Electronic City.</p></details>
+  <details><summary>How do I pay?</summary><p>After the job is done, by UPI, card or cash. No advance payment.</p></details>
+  <details><summary>Are you okay with pets?</summary><p>Yes. For deep cleaning we ask that pets stay in another room.</p></details>
+</div></section>
+
+<section><div class="wrap"><div class="band">
+  <div><h2 style="margin:0">Ready for a cleaner home?</h2><p>Talk to our receptionist now. It takes less than a minute.</p></div>
+  <button class="btn primary" data-start="voice">Talk to Us</button>
+</div></div></section>
+
+<footer>© 2026 Sparkle Home Services · Demo project: VoiceDesk (LiveKit + LangGraph)</footer>
+
+<!-- floating buttons -->
+<div class="fabs">
+  <button class="fab chat" data-start="chat" aria-label="Chat with us"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm4 7a1.3 1.3 0 1 0 0-2.6A1.3 1.3 0 0 0 8 11Zm8 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Z"/></svg></button>
+  <button class="fab call" data-start="voice" aria-label="Call us"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1l-2.2 2.23Z"/></svg></button>
+</div>
+
+<div class="panel" id="panel">
+  <div class="ph">
+    <div class="avatar">S</div>
+    <div class="t"><b>Sparkle receptionist</b><span id="status">Connecting…</span></div>
+    <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div>
+    <button id="close" aria-label="End and close">×</button>
+  </div>
+  <div id="log"><p class="empty">Say hi, or type below. Try “Book a deep cleaning for Thursday morning”.</p></div>
+  <form class="pf" id="form">
+    <button type="button" class="round" id="mic" aria-label="Microphone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg></button>
+    <input id="text" placeholder="Type a message…" autocomplete="off">
+    <button type="button" class="round end" id="hang" aria-label="End call"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1a1 1 0 0 1-.56.9 11.5 11.5 0 0 0-2.66 1.85 1 1 0 0 1-1.41 0L.3 13.08a1 1 0 0 1 0-1.41A16.9 16.9 0 0 1 12 7c4.5 0 8.6 1.75 11.7 4.67a1 1 0 0 1 0 1.41l-2.48 2.49a1 1 0 0 1-1.41 0 11.3 11.3 0 0 0-2.67-1.85 1 1 0 0 1-.56-.9v-3.1A15 15 0 0 0 12 9Z"/></svg></button>
+  </form>
+</div>
+
+<script>
+const { Room, RoomEvent, Track } = LivekitClient;
+const $ = (id) => document.getElementById(id);
+let room = null, mode = null, micOn = false, waveTimer = null, idle = "Online";  // idle: status when nobody speaks
+let gen = 0, ready = null;  // gen: bumped on every hang-up so a pending start() bails; ready: start()'s promise
+const bubbles = {};  // transcription segment id -> element
+const isAgent = (p) => !p.identity.startsWith("human-");
+
+function status(t) { $("status").textContent = t; }
+
+function bubble(id, who, text, append) {
+  const log = $("log");
+  log.querySelector(".empty")?.remove();
+  let el = bubbles[id];
+  if (!el) { el = bubbles[id] = document.createElement("div"); el.className = `msg ${who}`; log.append(el); }
+  el.textContent = append ? el.textContent + text : text;
+  log.scrollTop = log.scrollHeight;
+}
+
+async function setMic(on) {
+  micOn = on;
+  $("mic").classList.toggle("on", on);
+  if (room) await room.localParticipant.setMicrophoneEnabled(on);
+}
+
+// Resolves true once connected AND the AI receptionist is in the room, false if cancelled/failed.
+function start(want) {
+  const panel = $("panel");
+  panel.classList.add("open");
+  if (ready && mode === want) return ready;  // connected or connecting already: share it
+  if (ready) hangUp();  // switching chat <-> call starts a fresh session
+  const g = ++gen, m = mode = want;
+  panel.classList.toggle("chat", m === "chat");
+  panel.classList.toggle("voice", m === "voice");
+  $("log").innerHTML = `<p class="empty">${m === "chat" ? "Type a message. Try “Do you bring cleaning supplies?”" : "Speak after the greeting. Try “Book a deep cleaning for Thursday morning”."}</p>`;
+  status("Connecting…"); idle = "Online";
+  return (ready = connect(g, m));
+}
+
+async function connect(g, m) {
+  let thisRoom = null;
+  try {
+    const r = await fetch("/token", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: m }) });
+    if (g !== gen) return false;
+    if (!r.ok) throw new Error(`token ${r.status}`);
+    const { url, token } = await r.json();
+    if (g !== gen) return false;
+    thisRoom = room = new Room();  // set now so hangUp() can disconnect it mid-connect
+    thisRoom.on(RoomEvent.TrackSubscribed, (track) => {
+      if (track.kind === Track.Kind.Audio) document.body.append(track.attach());
+    });
+    thisRoom.on(RoomEvent.ParticipantConnected, (p) => status(idle = isAgent(p) ? "Online" : "Team member joined"));
+    // The AI leaves the room when it hands the call to a person; the caller stays and waits.
+    thisRoom.on(RoomEvent.ParticipantDisconnected, (p) => {
+      if (room === thisRoom && thisRoom.state === "connected" && isAgent(p)) status(idle = "Connecting you to a team member…");
+    });
+    thisRoom.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+      const myId = thisRoom.localParticipant.identity;
+      const agent = speakers.some((p) => p.identity !== myId);
+      const me = speakers.some((p) => p.identity === myId);
+      status(agent ? "Speaking…" : me ? "Listening…" : idle);
+      animateWave(agent || me);
+    });
+    thisRoom.on(RoomEvent.Disconnected, () => { if (room === thisRoom) cleanup(m === "chat" ? "Chat ended" : "Call ended"); });
+    // Live captions for both sides arrive on this text-stream topic.
+    thisRoom.registerTextStreamHandler("lk.transcription", async (reader, from) => {
+      const who = from.identity === thisRoom.localParticipant.identity ? "user" : "agent";
+      if (m === "chat" && who === "user") return;  // typed messages are already shown locally
+      const id = reader.info.attributes?.["lk.segment_id"] || reader.info.id;
+      for await (const chunk of reader) bubble(id, who, chunk, who === "agent");
+    });
+    // After a chat transfer the team member replies on the same topic the customer types on.
+    thisRoom.registerTextStreamHandler("lk.chat", async (reader, from) => {
+      if (from.identity === thisRoom.localParticipant.identity || !from.identity.startsWith("human-")) return;
+      const text = await reader.readAll();
+      if (room === thisRoom) bubble("team-" + reader.info.id, "agent team", text);
+    });
+    await thisRoom.connect(url, token);
+    if (g !== gen) { thisRoom.disconnect(); return false; }
+    await setMic(m === "voice");
+    if (g !== gen) { thisRoom.disconnect(); return false; }
+    const hasAgent = () => [...thisRoom.remoteParticipants.values()].some(isAgent);
+    if (!hasAgent()) {
+      status("Waiting for receptionist…");
+      await new Promise((resolve, reject) => {
+        const done = (err) => {
+          clearTimeout(timer);
+          thisRoom.off(RoomEvent.ParticipantConnected, check).off(RoomEvent.Disconnected, check);
+          err ? reject(err) : resolve();
+        };
+        const check = () => { if (hasAgent() || g !== gen || thisRoom.state === "disconnected") done(); };
+        const timer = setTimeout(() => done(new Error("the receptionist didn't join, please try again")), 20000);
+        thisRoom.on(RoomEvent.ParticipantConnected, check).on(RoomEvent.Disconnected, check);
+      });
+      if (g !== gen || room !== thisRoom) { thisRoom.disconnect(); return false; }
+    }
+    status(idle = "Online");
+    return true;
+  } catch (e) {
+    if (g !== gen) return false;  // hung up meanwhile; the rejection is just the cancelled connect
+    cleanup("Couldn't connect: " + e.message);  // clears room first so the Disconnected handler stays quiet
+    thisRoom?.disconnect();
+    return false;
+  }
+}
+
+function animateWave(active) {
+  clearInterval(waveTimer);
+  const bars = [...$("wave").children];
+  if (!active) { bars.forEach((b) => (b.style.height = "4px")); return; }
+  waveTimer = setInterval(() => bars.forEach((b) => (b.style.height = 4 + Math.random() * 14 + "px")), 120);
+}
+
+function cleanup(msg) {
+  gen++; room = null; ready = null; mode = null; micOn = false; $("mic").classList.remove("on");
+  animateWave(false); status(msg);
+  document.querySelectorAll("audio").forEach((a) => a.remove());
+}
+
+function hangUp() { const r = room; cleanup("Call ended"); r?.disconnect(); }
+
+document.querySelectorAll("[data-start]").forEach((b) => (b.onclick = () => start(b.dataset.start)));
+$("mic").onclick = () => (room ? setMic(!micOn) : start("voice"));
+$("hang").onclick = hangUp;
+$("close").onclick = () => { hangUp(); $("panel").classList.remove("open"); };
+$("form").onsubmit = async (e) => {
+  e.preventDefault();
+  const text = $("text").value.trim();
+  if (!text) return;
+  $("text").value = "";
+  const pending = start("chat");  // may reset the log, so show the bubble after this call
+  const g = gen;
+  bubble("me-" + Date.now() + Math.random(), "user", text);  // shown now, sent once the agent is in the room
+  if (!(await pending) || g !== gen || !room) return;
+  await room.localParticipant.sendText(text, { topic: "lk.chat" });  // agent accepts typed input on this topic
+};
+</script>
+</body>
+</html>

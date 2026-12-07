@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sparkle Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#fbfaf8; --card:#fff; --text:#14121a; --muted:#6b6878; --line:#ebe8f0;
+    --accent:#5b2ee6; --accent-soft:#efeaff; --green:#22a559; --danger:#e5484d; --bot:#f3f1f7;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 "Plus Jakarta Sans", system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  .wrap { max-width:1200px; margin:0 auto; padding:0 16px 48px; }
+  header { border-bottom:1px solid var(--line); background:var(--card); margin-bottom:24px; }
+  header .wrap { display:flex; align-items:center; gap:12px; height:64px; padding-bottom:0; }
+  .logo { font-weight:800; font-size:18px; display:flex; align-items:center; gap:8px; margin-right:auto; }
+  .logo b { width:28px; height:28px; border-radius:9px; background:var(--accent); color:#fff; display:grid; place-items:center; }
+  .logo span { color:var(--muted); font-weight:600; }
+  h2 { font-size:18px; margin:0 0 14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px; margin-bottom:20px; min-width:0; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:16px; margin-bottom:20px; }
+  .kpis .card { margin:0; }
+  .kpis b { display:block; font-size:28px; font-weight:800; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; }
+  .kpis span { color:var(--muted); font-size:13px; font-weight:600; }
+  .charts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); gap:20px; }
+  .charts .card { height:280px; display:flex; flex-direction:column; }
+  .charts .card div { flex:1; position:relative; min-height:0; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  input, select, button { font:inherit; }
+  input, select { border:1px solid var(--line); border-radius:999px; padding:8px 14px; background:var(--bg); color:var(--text); }
+  input { flex:1; min-width:160px; }
+  .btn { border:0; border-radius:999px; padding:7px 14px; font-weight:700; cursor:pointer; background:var(--accent-soft); color:var(--accent); }
+  .btn.danger { background:#fde8e9; color:var(--danger); }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  th, td { padding:10px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  #calls tr[data-i] { cursor:pointer; } #calls tr[data-i]:hover { background:var(--bg); }
+  .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700; background:var(--accent-soft); color:var(--accent); }
+  .pill.cancelled { background:#f1f0f3; color:var(--muted); }
+  .empty { color:var(--muted); text-align:center; padding:24px; white-space:normal; }
+  /* drawer */
+  .shade { position:fixed; inset:0; background:#14121a66; display:none; z-index:20; }
+  .drawer { position:fixed; top:0; right:0; height:100%; width:min(440px,100vw); background:var(--card); z-index:21; display:flex; flex-direction:column; transform:translateX(100%); transition:transform .2s; box-shadow:-20px 0 60px -20px #0005; }
+  .open .shade { display:block; } .open .drawer { transform:none; }
+  .dh { padding:16px 18px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px; }
+  .dh div { flex:1; min-width:0; } .dh b { display:block; overflow:hidden; text-overflow:ellipsis; } .dh span { color:var(--muted); font-size:13px; }
+  .dh button { background:none; border:0; font-size:24px; cursor:pointer; color:var(--muted); }
+  #log { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:8px; background:var(--bg); }
+  .msg { max-width:82%; padding:9px 13px; border-radius:16px; font-size:14px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .msg.user { align-self:flex-end; background:var(--accent); color:#fff; border-bottom-right-radius:4px; }
+  .msg.assistant, .msg.agent, .msg.bot { align-self:flex-start; background:var(--bot); border-bottom-left-radius:4px; }
+  .msg.other { align-self:center; background:none; color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo"><b>✦</b> Sparkle <span>Admin</span></div>
+  <a class="btn" href="/agent" style="text-decoration:none">Agent console</a>
+  <button class="btn" onclick="load()">Refresh</button>
+</div></header>
+
+<main class="wrap">
+  <div class="kpis">
+    <div class="card"><b id="k-total">–</b><span>Total bookings</span></div>
+    <div class="card"><b id="k-upcoming">–</b><span>Upcoming bookings</span></div>
+    <div class="card"><b id="k-calls">–</b><span>Calls</span></div>
+    <div class="card"><b id="k-dur">–</b><span>Avg call duration</span></div>
+    <div class="card"><b id="k-cost">–</b><span>Avg cost / call</span></div>
+  </div>
+
+  <div class="charts">
+    <div class="card"><h2>Calls per day <small style="color:var(--muted);font-weight:500">· last 14 days</small></h2><div><canvas id="c-calls"></canvas></div></div>
+    <div class="card"><h2>Bookings made per day <small style="color:var(--muted);font-weight:500">· last 14 days</small></h2><div><canvas id="c-bookings"></canvas></div></div>
+  </div>
+
+  <section class="card">
+    <h2>Bookings</h2>
+    <div class="bar">
+      <select id="status"><option value="booked">Booked</option><option value="cancelled">Cancelled</option><option value="">All</option></select>
+      <input id="phone" type="search" placeholder="Search by phone" inputmode="tel">
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>#</th><th>When</th><th>Name</th><th>Phone</th><th>Service</th><th>Status</th><th></th></tr></thead>
+      <tbody id="bookings"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card">
+    <h2>Calls</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Time</th><th class="num">Duration</th><th>Intent</th><th class="num">Cost</th></tr></thead>
+      <tbody id="calls"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<div id="dw">
+  <div class="shade" onclick="closeDrawer()"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title">
+    <div class="dh"><div><b id="d-title"></b><span id="d-sub"></span></div><button onclick="closeDrawer()" aria-label="Close">×</button></div>
+    <div id="log"></div>
+  </aside>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtDate = s => s ? new Date(s).toLocaleString("en-IN", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit"}) : "–";
+const secs = c => c.ended_at ? Math.max(0, (new Date(c.ended_at) - new Date(c.started_at)) / 1000) : null;
+const fmtDur = s => s == null ? "–" : `${Math.floor(s / 60)}m ${String(Math.round(s % 60)).padStart(2, "0")}s`;
+const inr = n => "₹" + (n || 0).toFixed(2);
+const dayKey = d => { d = new Date(d); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); };
+
+let allBookings = [], calls = [], charts = {};
+
+function perDay(rows, field) {
+  const days = [...Array(14)].map((_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - 13 + i); return d; });
+  const counts = Object.fromEntries(days.map(d => [dayKey(d), 0]));
+  rows.forEach(r => { const k = r[field] && dayKey(r[field]); if (k in counts) counts[k]++; });
+  return { labels: days.map(d => d.toLocaleDateString("en-IN", {day:"numeric", month:"short"})), data: Object.values(counts) };
+}
+
+function chart(id, rows, field) {
+  const { labels, data } = perDay(rows, field);
+  charts[id]?.destroy();
+  charts[id] = new Chart($(id), {
+    type: "bar",
+    data: { labels, datasets: [{ data, backgroundColor: "#5b2ee6", borderRadius: 4, maxBarThickness: 28 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: "#ebe8f0" } } } },
+  });
+}
+
+function renderKpis() {
+  const now = new Date(), durs = calls.map(secs).filter(s => s != null);
+  $("k-total").textContent = allBookings.length;
+  $("k-upcoming").textContent = allBookings.filter(b => b.status === "booked" && new Date(b.start_at) > now).length;
+  $("k-calls").textContent = calls.length;
+  $("k-dur").textContent = durs.length ? fmtDur(durs.reduce((a, b) => a + b, 0) / durs.length) : "–";
+  $("k-cost").textContent = calls.length ? inr(calls.reduce((a, c) => a + (c.cost_inr || 0), 0) / calls.length) : "–";
+}
+
+function renderBookings() {
+  const st = $("status").value, q = $("phone").value.replace(/\s/g, "");
+  const rows = allBookings.filter(b => (!st || b.status === st) && (!q || b.phone.includes(q)));
+  $("bookings").innerHTML = rows.length ? rows.map(b => `<tr>
+      <td>${b.id}</td><td>${fmtDate(b.start_at)}</td><td>${esc(b.name)}</td><td>${esc(b.phone)}</td><td>${esc(b.service)}</td>
+      <td><span class="pill ${esc(b.status)}">${esc(b.status)}</span></td>
+      <td>${b.status === "booked" ? `<button class="btn danger" onclick="cancelBooking(${b.id})">Cancel</button>` : ""}</td></tr>`).join("")
+    : `<tr><td colspan="7" class="empty">No bookings match.</td></tr>`;
+}
+
+function renderCalls() {
+  $("calls").innerHTML = calls.length ? calls.map((c, i) => `<tr data-i="${i}" tabindex="0">
+      <td>${fmtDate(c.started_at)}</td><td class="num">${fmtDur(secs(c))}</td>
+      <td>${c.intent ? `<span class="pill">${esc(c.intent)}</span>` : "–"}</td><td class="num">${inr(c.cost_inr)}</td></tr>`).join("")
+    : `<tr><td colspan="4" class="empty">No calls yet.</td></tr>`;
+}
+
+function openDrawer(c) {
+  $("d-title").textContent = c.room;
+  $("d-sub").textContent = `${fmtDate(c.started_at)} · ${fmtDur(secs(c))} · ${c.intent || "no intent"} · ${inr(c.cost_inr)}`;
+  const t = Array.isArray(c.transcript) ? c.transcript : [];
+  $("log").innerHTML = t.length
+    ? t.map(m => { const r = ["user", "assistant", "agent", "bot"].includes(m.role) ? m.role : "other";
+        return `<div class="msg ${r}">${esc(m.text)}</div>`; }).join("")
+    : `<div class="empty">No transcript recorded.</div>`;
+  $("dw").classList.add("open");
+}
+function closeDrawer() { $("dw").classList.remove("open"); }
+
+async function cancelBooking(id) {
+  if (!confirm(`Cancel booking #${id}?`)) return;
+  const r = await fetch(`/bookings/${id}`, { method: "DELETE" });
+  if (!r.ok) alert((await r.json().catch(() => ({}))).detail || `Cancel failed (${r.status})`);
+  load();
+}
+
+async function load() {
+  try {
+    // ponytail: client-side filtering over all bookings + last 500 calls; add server paging when that's too slow.
+    [allBookings, calls] = await Promise.all([get("/bookings"), get("/calls?limit=500")]);
+  } catch (e) { alert("Failed to load data: " + e.message); return; }
+  allBookings.sort((a, b) => new Date(b.start_at) - new Date(a.start_at));
+  renderKpis(); renderBookings(); renderCalls();
+  if (window.Chart) { chart("c-calls", calls, "started_at"); chart("c-bookings", allBookings, "created_at"); }
+}
+
+$("status").onchange = renderBookings;
+$("phone").oninput = renderBookings;
+$("calls").onclick = e => { const tr = e.target.closest("tr[data-i]"); if (tr) openDrawer(calls[tr.dataset.i]); };
+$("calls").onkeydown = e => { if (e.key === "Enter") $("calls").onclick(e); };
+document.onkeydown = e => { if (e.key === "Escape") closeDrawer(); };
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+fastembed==0.9.1
+httpx==0.29.0
+langchain-core==1.8.5
+langchain-openai==1.8.5
+langgraph==1.2.25
+langgraph-checkpoint-postgres==3.2.1
+livekit-agents==1.9.0
+livekit-plugins-groq==1.9.0
+livekit-plugins-langchain==1.9.0
+livekit-plugins-silero==1.9.0
+livekit-plugins-turn-detector==1.9.0
+psycopg==3.3.9
+psycopg-binary==3.3.9
+psycopg-pool==3.3.3
+livekit-plugins-openai==1.9.0
+qdrant-client==1.20.0

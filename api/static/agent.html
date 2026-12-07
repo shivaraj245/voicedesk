@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.24.0/dist/livekit-client.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#fbfaf8; --card:#fff; --text:#14121a; --muted:#6b6878; --line:#ebe8f0;
+    --accent:#5b2ee6; --accent-soft:#efeaff; --green:#22a559; --danger:#e5484d; --bot:#f3f1f7;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 "Plus Jakarta Sans", system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  .wrap { max-width:1200px; margin:0 auto; padding:0 16px 48px; }
+  header { border-bottom:1px solid var(--line); background:var(--card); margin-bottom:24px; }
+  header .wrap { display:flex; align-items:center; gap:12px; height:64px; padding-bottom:0; }
+  .logo { font-weight:800; font-size:18px; display:flex; align-items:center; gap:8px; margin-right:auto; }
+  .logo b { width:28px; height:28px; border-radius:9px; background:var(--accent); color:#fff; display:grid; place-items:center; }
+  .logo span { color:var(--muted); font-weight:600; }
+  h2 { font-size:18px; margin:0 0 14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px; margin-bottom:20px; min-width:0; }
+  .btn { border:0; border-radius:999px; padding:7px 14px; font:inherit; font-weight:700; cursor:pointer; background:var(--accent-soft); color:var(--accent); text-decoration:none; }
+  .btn.danger { background:#fde8e9; color:var(--danger); }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  th, td { padding:10px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td.reason { white-space:normal; min-width:200px; }
+  .empty { color:var(--muted); text-align:center; padding:24px; white-space:normal; }
+  .live { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .live b { margin-right:auto; display:flex; align-items:center; gap:8px; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--green); box-shadow:0 0 0 4px #22a55933; }
+  #log { max-height:320px; overflow-y:auto; margin-top:14px; display:flex; flex-direction:column; gap:8px; }
+  .msg { max-width:82%; padding:9px 13px; border-radius:16px; font-size:14px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .msg.me { align-self:flex-end; background:var(--accent); color:#fff; border-bottom-right-radius:4px; }
+  .msg.them { align-self:flex-start; background:var(--bot); border-bottom-left-radius:4px; }
+  .msg.ai { align-self:flex-end; background:var(--accent-soft); color:var(--text); border-bottom-right-radius:4px; }
+  .divider { align-self:stretch; text-align:center; color:var(--muted); font-size:12px; border-top:1px solid var(--line); padding-top:8px; margin:6px 0; overflow-wrap:anywhere; }
+  .tag { display:inline-block; border-radius:999px; padding:2px 10px; font-size:12px; font-weight:700; background:var(--accent-soft); color:var(--accent); }
+  .tag.call { background:#e3f6ea; color:var(--green); }
+  #chatform { display:flex; gap:8px; margin-top:14px; }
+  #chatform input { flex:1; min-width:0; border:1px solid var(--line); border-radius:999px; padding:8px 14px; font:inherit; outline:none; }
+  #chatform input:focus { border-color:var(--accent); }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo"><b>✦</b> Sparkle <span>Agent console</span></div>
+  <a class="btn" href="/admin">Admin</a>
+</div></header>
+
+<main class="wrap">
+  <section class="card" id="oncall" hidden>
+    <div class="live"><b><span class="dot"></span><span id="call-status">On call with customer</span></b>
+      <button class="btn danger" id="hang">Hang up</button></div>
+    <div id="log"></div>
+    <form id="chatform" hidden><input id="chattext" placeholder="Type a reply…" autocomplete="off"><button class="btn">Send</button></form>
+  </section>
+
+  <section class="card">
+    <h2>Waiting callers</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Room</th><th>Mode</th><th>Reason</th><th>Waiting</th><th></th></tr></thead>
+      <tbody id="queue"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<script>
+const { Room, RoomEvent, Track } = LivekitClient;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const waited = s => { const t = Math.max(0, (Date.now() - new Date(s)) / 1000); return `${Math.floor(t / 60)}m ${String(Math.round(t % 60)).padStart(2, "0")}s`; };
+let room = null, isChat = false, seq = 0, waiting = {};  // waiting: handoff id -> row from the last poll
+
+async function poll() {
+  try {
+    const r = await fetch("/handoffs?status=waiting");
+    if (!r.ok) throw new Error(r.status);
+    const rows = await r.json();
+    waiting = Object.fromEntries(rows.map(h => [h.id, h]));
+    $("queue").innerHTML = rows.length ? rows.map(h => `<tr>
+        <td>${esc(h.room)}</td><td>${String(h.room).startsWith("chat-") ? `<span class="tag">Chat</span>` : `<span class="tag call">Call</span>`}</td><td class="reason">${esc(h.reason) || "–"}</td><td>${waited(h.created_at)}</td>
+        <td><button class="btn" onclick="accept(${Number(h.id)})" ${room ? "disabled" : ""}>Accept</button></td></tr>`).join("")
+      : `<tr><td colspan="5" class="empty">Nobody waiting.</td></tr>`;
+  } catch (e) { $("queue").innerHTML = `<tr><td colspan="5" class="empty">Failed to load queue (${esc(e.message)}).</td></tr>`; }
+}
+
+function bubble(id, who, text, append, parent = $("log")) {
+  let el = document.getElementById("seg-" + id);
+  if (!el) { el = document.createElement("div"); el.id = "seg-" + id; el.className = `msg ${who}`; parent.append(el); }
+  el.textContent = append ? el.textContent + text : text;
+  $("log").scrollTop = $("log").scrollHeight;
+}
+
+// The conversation before the transfer; the AI saves it as it leaves, so retry for ~5 s.
+async function showHistory(roomName, box) {
+  for (let i = 0; i < 6; i++) {
+    try {
+      const r = await fetch("/calls?limit=100");
+      const call = r.ok && (await r.json()).find(c => c.room === roomName);
+      if (call?.transcript?.length) {
+        call.transcript.forEach(m => bubble("h" + seq++, m.role === "user" ? "them" : "ai", m.text, false, box));
+        return;
+      }
+    } catch {}
+    await new Promise(res => setTimeout(res, 1000));
+  }
+}
+
+async function accept(id) {
+  if (room) return;
+  const r = await fetch(`/handoffs/${id}/accept`, { method: "POST" });
+  if (!r.ok) { alert((await r.json().catch(() => ({}))).detail || `Accept failed (${r.status})`); return poll(); }
+  const { url, token, room: roomName } = await r.json();
+  isChat = roomName.startsWith("chat-");
+  const reason = waiting[id]?.reason;
+  room = new Room();
+  room.on(RoomEvent.TrackSubscribed, track => { if (track.kind === Track.Kind.Audio) document.body.append(track.attach()); });
+  room.on(RoomEvent.ParticipantDisconnected, () => { if (!room?.remoteParticipants.size) $("call-status").textContent = "Customer left"; });
+  room.on(RoomEvent.Disconnected, () => endCall());
+  room.registerTextStreamHandler("lk.transcription", async (reader, from) => {
+    const who = from.identity === room.localParticipant.identity ? "me" : "them";
+    const seg = reader.info.attributes?.["lk.segment_id"] || reader.info.id;
+    for await (const chunk of reader) bubble(seg, who, chunk, true);
+  });
+  // Chat rooms: the customer page sends typed text on this topic.
+  room.registerTextStreamHandler("lk.chat", async (reader, from) => {
+    if (from.identity === room?.localParticipant.identity) return;
+    bubble("c" + seq++, "them", await reader.readAll());
+  });
+  try {
+    await room.connect(url, token);
+    if (!isChat) await room.localParticipant.setMicrophoneEnabled(true);  // chat = text only, no mic
+  } catch (e) { alert("Couldn't connect: " + e.message); room?.disconnect(); return endCall(); }
+  const who = isChat ? "Chatting with customer" : "On call with customer";
+  $("call-status").textContent = room.remoteParticipants.size ? who : "Customer left";
+  $("hang").textContent = isChat ? "End chat" : "Hang up";
+  $("chatform").hidden = !isChat;
+  $("log").innerHTML = ""; $("oncall").hidden = false;
+  if (isChat) {
+    const box = document.createElement("div"), div = document.createElement("div");
+    box.style.cssText = "display:flex;flex-direction:column;gap:8px";
+    div.className = "divider";
+    div.textContent = "Transferred to you — reason: " + (reason || "–");
+    $("log").append(box, div);
+    showHistory(roomName, box);
+    $("chattext").focus();
+  }
+  poll();
+}
+
+function endCall() {
+  room = null; $("oncall").hidden = true;
+  document.querySelectorAll("audio").forEach(a => a.remove());
+  poll();
+}
+
+$("chatform").onsubmit = async e => {
+  e.preventDefault();
+  const text = $("chattext").value.trim();
+  if (!text || !room) return;
+  $("chattext").value = "";
+  bubble("m" + seq++, "me", text);
+  try { await room.localParticipant.sendText(text, { topic: "lk.chat" }); }
+  catch (err) { bubble("m" + seq++, "them", "(not delivered: " + err.message + ")"); }
+};
+$("hang").onclick = () => { room?.disconnect(); endCall(); };  // leaves only the human; the room stays until the caller hangs up
+poll();
+setInterval(poll, 3000);
+</script>
+</body>
+</html>

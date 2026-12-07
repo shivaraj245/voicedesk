@@ -1,0 +1,17 @@
+line-length = 120
+extend-exclude = [".venv*"]
+
+[lint]
+# Ignored: patterns the existing code uses on purpose.
+ignore = [
+    "B008",      # FastAPI Depends() in defaults
+    "BLE001",    # broad except in best-effort agent/e2e paths
+    "I001",      # import order not enforced
+    "RUF100",    # E402 noqa kept for scripts that tweak sys.path
+    "RUF015",    # list(...)[0] on fastembed generators
+    "SIM115",    # open() without context manager in one-shot seeder
+    "ASYNC210",  # sync HTTP in async (scripts)
+    "ASYNC230",  # sync open() in async seeder
+    "ASYNC221",  # subprocess.run in async scripts
+    "C408",      # dict(...) calls
+]

@@ -1,0 +1,5 @@
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+sqlalchemy==2.1.9
+psycopg[binary]==3.3.9
+livekit-api==2.0.1
