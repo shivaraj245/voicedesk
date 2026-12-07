@@ -103,8 +103,9 @@ async def entrypoint(ctx: JobContext):
     @session.on("agent_state_changed")
     def _on_state(ev):
         # After the goodbye (end_call set `ended`) or the "connecting you" line (transfer_to_human set
-        # `transfer`) finishes playing, close the room or hand it to a person.
-        if ev.old_state == "speaking" and ev.new_state == "listening":
+        # `transfer`) finishes playing, close the room or hand it to a person. Also after a turn that was
+        # interrupted or said nothing (thinking -> listening), or the transfer never happens.
+        if ev.old_state in ("speaking", "thinking") and ev.new_state == "listening":
             task = asyncio.create_task(_maybe_hang_up())
             tasks.add(task)
             task.add_done_callback(tasks.discard)
