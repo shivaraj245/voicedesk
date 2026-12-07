@@ -3,21 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sparkle Home Services</title>
+<title>Lotus Multispeciality Hospital</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.24.0/dist/livekit-client.umd.min.js"></script>
 <style>
   :root {
-    --bg:#fbfaf8; --card:#fff; --text:#14121a; --muted:#6b6878; --line:#ebe8f0;
-    --accent:#5b2ee6; --accent-ink:#fff; --accent-soft:#efeaff; --green:#22a559; --danger:#e5484d;
-    --user:#5b2ee6; --bot:#f3f1f7;
+    --bg:#f6fafb; --card:#fff; --text:#0f2a33; --muted:#5b7079; --line:#e1ecef;
+    --accent:#0e7c86; --accent-ink:#fff; --accent-soft:#e2f4f5; --blue:#2563c9; --green:#1f9d63; --danger:#d93a3a;
+    --user:#0e7c86; --bot:#eef4f6;
   }
   * { box-sizing:border-box; }
   html { scroll-behavior:smooth; }
   body { margin:0; font:16px/1.6 "Plus Jakarta Sans", system-ui, sans-serif; background:var(--bg); color:var(--text); }
   a { color:inherit; text-decoration:none; }
   .wrap { max-width:1200px; margin:0 auto; padding:0 24px; }
+
+  /* emergency banner */
+  .sos { background:var(--danger); color:#fff; font-weight:700; font-size:15px; text-align:center; padding:9px 16px; }
+  .sos a { text-decoration:underline; }
 
   /* nav */
   header { position:sticky; top:0; z-index:10; background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
@@ -34,16 +38,16 @@
 
   /* hero */
   .hero { display:grid; grid-template-columns:1.15fr 1fr; gap:56px; align-items:center; padding:64px 0 80px; }
-  .hero-img { position:relative; aspect-ratio:4/3; border-radius:28px; overflow:hidden; background:linear-gradient(135deg,#d9cfc3,#8c7a68); }
+  .hero-img { position:relative; aspect-ratio:4/3; border-radius:28px; overflow:hidden; background:linear-gradient(135deg,#bfe3e6,#2f7f9a); }
   .hero-img img { width:100%; height:100%; object-fit:cover; display:block; }
   .badge { position:absolute; left:20px; bottom:20px; background:#fffffff0; border-radius:16px; padding:12px 16px; display:flex; gap:12px; align-items:center; box-shadow:0 10px 30px -10px #0004; font-size:14px; }
-  .badge .dot { width:10px; height:10px; border-radius:50%; background:var(--green); box-shadow:0 0 0 4px #22a55933; }
+  .badge .dot { width:10px; height:10px; border-radius:50%; background:var(--green); box-shadow:0 0 0 4px #1f9d6333; }
   .eyebrow { display:inline-block; background:var(--accent-soft); color:var(--accent); font-weight:700; font-size:13px; padding:6px 12px; border-radius:999px; margin-bottom:18px; }
-  h1 { font-size:clamp(40px, 5.2vw, 72px); line-height:1.04; letter-spacing:-0.03em; margin:0 0 20px; font-weight:800; }
+  h1 { font-size:clamp(40px, 5.2vw, 68px); line-height:1.05; letter-spacing:-0.03em; margin:0 0 20px; font-weight:800; }
   h1 em { font-style:normal; color:var(--accent); }
   .lead { color:var(--muted); font-size:18px; max-width:30em; margin:0 0 32px; }
   .ctas { display:flex; gap:14px; flex-wrap:wrap; }
-  .stats { display:flex; gap:36px; margin-top:40px; }
+  .stats { display:flex; gap:36px; margin-top:40px; flex-wrap:wrap; }
   .stats b { display:block; font-size:24px; } .stats span { color:var(--muted); font-size:14px; }
 
   /* sections */
@@ -56,17 +60,20 @@
   .card h3 { margin:0 0 6px; font-size:19px; } .card p { color:var(--muted); margin:0 0 18px; font-size:15px; }
   .price { font-weight:800; font-size:22px; } .price small { color:var(--muted); font-weight:500; font-size:14px; }
   .steps .card b { color:var(--accent); font-size:14px; }
+  .hours { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+  .hours .card b { display:block; font-size:20px; margin-bottom:4px; }
+  .hours .card.er { border-color:var(--danger); } .hours .card.er b { color:var(--danger); }
   details { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 22px; margin-bottom:12px; }
   summary { font-weight:700; cursor:pointer; } details p { color:var(--muted); margin:10px 0 0; }
   .band { background:var(--text); color:#fff; border-radius:28px; padding:48px; display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap; }
-  .band p { color:#bdb9c9; margin:6px 0 0; }
+  .band p { color:#b9cdd3; margin:6px 0 0; }
   footer { border-top:1px solid var(--line); padding:28px 0; color:var(--muted); font-size:14px; text-align:center; }
 
   /* floating buttons */
   .fabs { position:fixed; right:24px; bottom:24px; display:flex; gap:12px; z-index:30; }
   .fab { width:56px; height:56px; border-radius:50%; border:0; cursor:pointer; display:grid; place-items:center; color:#fff; box-shadow:0 10px 24px -6px #0006; transition:transform .15s; }
   .fab:hover { transform:scale(1.06); } .fab svg { width:24px; height:24px; }
-  .fab.chat { background:#2f6bff; } .fab.call { background:var(--green); }
+  .fab.chat { background:var(--blue); } .fab.call { background:var(--green); }
 
   /* call/chat panel */
   .panel { position:fixed; right:24px; bottom:96px; width:min(380px, calc(100vw - 32px)); height:min(560px, calc(100vh - 140px)); background:var(--card); border-radius:22px; box-shadow:0 24px 60px -12px #0005; display:none; flex-direction:column; overflow:hidden; z-index:30; }
@@ -94,18 +101,20 @@
   .panel.chat #mic, .panel.chat #hang, .panel.chat #wave { display:none; }
   .panel.voice #text { visibility:hidden; }
   @media (max-width: 860px) {
+    .wrap { padding:0 16px; }
     .hero { grid-template-columns:1fr; gap:32px; padding:32px 0 48px; }
-    .grid3 { grid-template-columns:1fr; }
+    .grid3, .hours { grid-template-columns:1fr; }
     nav .links { display:none; }
     .band { padding:32px; }
   }
 </style>
 </head>
 <body>
+<div class="sos" role="alert">Medical emergency? Call <a href="tel:108">108</a> or come straight to our 24/7 Emergency department. Do not book online.</div>
 <header>
   <nav class="wrap">
-    <a class="logo" href="#"><b>✦</b>Sparkle</a>
-    <div class="links"><a class="on" href="#">Home</a><a href="#services">Services</a><a href="#how">How it works</a><a href="#faq">FAQ</a></div>
+    <a class="logo" href="#"><b>✿</b>Lotus Hospital</a>
+    <div class="links"><a class="on" href="#">Home</a><a href="#departments">Departments</a><a href="#hours">OPD hours</a><a href="#how">How it works</a><a href="#faq">FAQ</a></div>
     <button class="btn primary small" data-start="voice">Talk to Us</button>
   </nav>
 </header>
@@ -113,56 +122,81 @@
 <main class="wrap">
   <div class="hero">
     <div class="hero-img">
-      <img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=80" alt="Bright, freshly cleaned living room" onerror="this.remove()">
-      <div class="badge"><span class="dot"></span><div><b>AI receptionist online</b><br><span style="color:var(--muted)">Book by voice in under a minute</span></div></div>
+      <img src="https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1400&q=80" alt="Bright, calm hospital corridor" onerror="this.remove()">
+      <div class="badge"><span class="dot"></span><div><b>AI front desk online</b><br><span style="color:var(--muted)">Book an OPD appointment in under a minute</span></div></div>
     </div>
     <div>
-      <span class="eyebrow">Bengaluru · Mon–Sat, 9 AM–6 PM</span>
-      <h1>Spotless homes, <em>booked by voice</em> in minutes.</h1>
-      <p class="lead">Vetted cleaners, transparent pricing and a quality guarantee on every booking. Just talk to our AI receptionist: no forms, no hold music.</p>
+      <span class="eyebrow">Indiranagar, Bengaluru · OPD Mon–Sat, 9 AM–5 PM</span>
+      <h1>See the right doctor, <em>booked by voice</em> or chat.</h1>
+      <p class="lead">Book, reschedule or cancel an outpatient appointment across nine departments. Just talk to our AI front desk. No forms, no hold music, and no payment needed to book.</p>
       <div class="ctas">
         <button class="btn primary" data-start="voice">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
-          Book a Service</button>
+          Book an Appointment</button>
         <button class="btn ghost" data-start="chat">Chat with Us</button>
       </div>
-      <div class="stats"><div><b>4.9★</b><span>avg. rating</span></div><div><b>12k+</b><span>homes cleaned</span></div><div><b>&lt;1 min</b><span>to book</span></div></div>
+      <div class="stats"><div><b>9</b><span>OPD departments</span></div><div><b>24/7</b><span>emergency care</span></div><div><b>&lt;1 min</b><span>to book</span></div></div>
     </div>
   </div>
 </main>
 
-<section id="services"><div class="wrap">
-  <h2>Services</h2><p class="sub">Supplies and equipment included. Pay after the job is done.</p>
+<section id="departments"><div class="wrap">
+  <h2>Departments</h2><p class="sub">Outpatient consultations, one hour each, Monday to Saturday. Pay at the hospital by UPI, card or cash.</p>
   <div class="grid3">
-    <div class="card"><div class="ico">🧽</div><h3>Standard cleaning</h3><p>Dusting, floors, kitchen counters and bathrooms. About 2 hours.</p><div class="price">₹1,499 <small>/ visit</small></div></div>
-    <div class="card"><div class="ico">✨</div><h3>Deep cleaning</h3><p>Everything in standard plus appliances, cabinets, grout, fans and windows. About 4 hours.</p><div class="price">₹3,499 <small>/ visit</small></div></div>
-    <div class="card"><div class="ico">🛋️</div><h3>Sofa cleaning</h3><p>Shampoo and extraction for fabric sofas. About 1 hour.</p><div class="price">₹799 <small>/ 3-seater</small></div></div>
+    <div class="card"><div class="ico">🩺</div><h3>General medicine</h3><p>Fever, infections, diabetes and blood pressure follow-ups, and your first stop when unsure.</p><div class="price">₹600 <small>/ consultation</small></div></div>
+    <div class="card"><div class="ico">🧸</div><h3>Pediatrics</h3><p>Care for babies, children and teens, including growth checks and vaccinations.</p><div class="price">₹900 <small>/ consultation</small></div></div>
+    <div class="card"><div class="ico">🦴</div><h3>Orthopedics</h3><p>Bones, joints, back pain and sports injuries.</p><div class="price">₹900 <small>/ consultation</small></div></div>
+    <div class="card"><div class="ico">🧴</div><h3>Dermatology</h3><p>Skin, hair and nail concerns.</p><div class="price">₹900 <small>/ consultation</small></div></div>
+    <div class="card"><div class="ico">🌸</div><h3>Gynecology</h3><p>Women's health, pregnancy care and routine check-ups.</p><div class="price">₹900 <small>/ consultation</small></div></div>
+    <div class="card"><div class="ico">❤️</div><h3>Cardiology</h3><p>Heart health consultations and follow-ups. Chest pain now? Call 108.</p><div class="price">₹900 <small>/ consultation</small></div></div>
+    <div class="card"><div class="ico">👂</div><h3>ENT</h3><p>Ear, nose and throat: sinus, hearing and tonsil concerns.</p><div class="price">₹900 <small>/ consultation</small></div></div>
+    <div class="card"><div class="ico">🦷</div><h3>Dental</h3><p>Check-ups, cleaning, fillings and toothache.</p><div class="price">₹500 <small>/ consultation</small></div></div>
+    <div class="card"><div class="ico">📋</div><h3>Health checkup</h3><p>Full body checkup, about 2 hours. Fast for 10–12 hours beforehand. Report in 48 hours.</p><div class="price">₹2,499 <small>/ package</small></div></div>
+  </div>
+</div></section>
+
+<section id="hours"><div class="wrap">
+  <h2>OPD hours</h2><p class="sub">Appointments start on the hour. Please arrive 15 minutes early.</p>
+  <div class="hours">
+    <div class="card"><b>Monday – Saturday</b><p>Appointments from 9 AM to 4 PM, all finishing by 5 PM.</p></div>
+    <div class="card"><b>Sunday</b><p>OPD closed. Book any time for the next working day.</p></div>
+    <div class="card er"><b>Emergency · 24/7</b><p>Always open, never needs an appointment. Ambulance: call 108 (or 112).</p></div>
   </div>
 </div></section>
 
 <section id="how"><div class="wrap">
-  <h2>How it works</h2><p class="sub">Your call is answered instantly by an AI receptionist built on LiveKit and LangGraph.</p>
+  <h2>How it works</h2><p class="sub">Your call is answered instantly by an AI front desk built on LiveKit and LangGraph.</p>
   <div class="grid3 steps">
-    <div class="card"><b>STEP 1</b><h3>Tell us what you need</h3><p>Say the service and a day. It checks live availability while you talk.</p></div>
-    <div class="card"><b>STEP 2</b><h3>Confirm the details</h3><p>It reads back the time, name and phone number before anything is booked.</p></div>
-    <div class="card"><b>STEP 3</b><h3>Relax</h3><p>Reschedule or cancel any time on the same call, free up to 2 hours before.</p></div>
+    <div class="card"><b>STEP 1</b><h3>Pick a department and day</h3><p>Say which department you need and when. It checks live doctor availability while you talk.</p></div>
+    <div class="card"><b>STEP 2</b><h3>Confirm the details</h3><p>It reads back the department, time, patient name and phone number before anything is booked.</p></div>
+    <div class="card"><b>STEP 3</b><h3>Come in prepared</h3><p>Bring a photo ID and previous reports. Reschedule or cancel any time on the same call.</p></div>
+  </div>
+</div></section>
+
+<section id="trust"><div class="wrap">
+  <h2>Why patients choose Lotus</h2><p class="sub">Calm, clear and safe from the first hello.</p>
+  <div class="grid3">
+    <div class="card"><div class="ico">🛡️</div><h3>Cashless insurance</h3><p>Accepted with major insurers and TPAs. Our insurance desk is on the ground floor.</p></div>
+    <div class="card"><div class="ico">🚑</div><h3>Safety first</h3><p>The assistant never gives medical advice. Urgent symptoms are sent straight to 108 and our Emergency team.</p></div>
+    <div class="card"><div class="ico">👩‍⚕️</div><h3>A real person when you need one</h3><p>Ask for the front desk at any time and a patient care coordinator joins the same call.</p></div>
   </div>
 </div></section>
 
 <section id="faq"><div class="wrap">
-  <h2>Questions</h2><p class="sub">Or just ask the receptionist: it answers from the same FAQ.</p>
-  <details><summary>Do I need to provide cleaning supplies?</summary><p>No. Our team brings all supplies and equipment, including eco-friendly products.</p></details>
-  <details><summary>Which areas do you serve?</summary><p>All of Bengaluru within the outer ring road, plus Whitefield and Electronic City.</p></details>
-  <details><summary>How do I pay?</summary><p>After the job is done, by UPI, card or cash. No advance payment.</p></details>
-  <details><summary>Are you okay with pets?</summary><p>Yes. For deep cleaning we ask that pets stay in another room.</p></details>
+  <h2>Questions</h2><p class="sub">Or just ask the assistant: it answers from our patient guide.</p>
+  <details><summary>What should I bring to my appointment?</summary><p>A photo ID, previous prescriptions and medical reports. Please arrive 15 minutes early.</p></details>
+  <details><summary>Do you accept cashless insurance?</summary><p>Yes, with major insurers and TPAs including Star Health, HDFC ERGO, ICICI Lombard and Niva Bupa. Visit the insurance desk on the ground floor.</p></details>
+  <details><summary>How do I pay?</summary><p>At the hospital by UPI, card or cash. No payment is needed to book.</p></details>
+  <details><summary>When will my reports be ready?</summary><p>Lab reports arrive on the patient app or WhatsApp within 24 hours. Health checkup reports take 48 hours.</p></details>
+  <details><summary>Is there parking, and when are visiting hours?</summary><p>Parking is free for the first 2 hours. Visiting hours are 4–7 PM, one attendant per inpatient.</p></details>
 </div></section>
 
 <section><div class="wrap"><div class="band">
-  <div><h2 style="margin:0">Ready for a cleaner home?</h2><p>Talk to our receptionist now. It takes less than a minute.</p></div>
+  <div><h2 style="margin:0">Need to see a doctor?</h2><p>Talk to our front desk now. Booking takes less than a minute.</p></div>
   <button class="btn primary" data-start="voice">Talk to Us</button>
 </div></div></section>
 
-<footer>© 2026 Sparkle Home Services · Demo project: VoiceDesk (LiveKit + LangGraph)</footer>
+<footer>© 2026 Lotus Multispeciality Hospital (fictional) · Demo project: VoiceDesk (LiveKit + LangGraph) · Not for real medical use</footer>
 
 <!-- floating buttons -->
 <div class="fabs">
@@ -172,12 +206,12 @@
 
 <div class="panel" id="panel">
   <div class="ph">
-    <div class="avatar">S</div>
-    <div class="t"><b>Sparkle receptionist</b><span id="status">Connecting…</span></div>
+    <div class="avatar">L</div>
+    <div class="t"><b>Lotus front desk</b><span id="status">Connecting…</span></div>
     <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div>
     <button id="close" aria-label="End and close">×</button>
   </div>
-  <div id="log"><p class="empty">Say hi, or type below. Try “Book a deep cleaning for Thursday morning”.</p></div>
+  <div id="log"><p class="empty">Say hi, or type below. Try “I'd like a dermatology appointment on Friday”.</p></div>
   <form class="pf" id="form">
     <button type="button" class="round" id="mic" aria-label="Microphone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg></button>
     <input id="text" placeholder="Type a message…" autocomplete="off">
@@ -219,7 +253,7 @@ function start(want) {
   const g = ++gen, m = mode = want;
   panel.classList.toggle("chat", m === "chat");
   panel.classList.toggle("voice", m === "voice");
-  $("log").innerHTML = `<p class="empty">${m === "chat" ? "Type a message. Try “Do you bring cleaning supplies?”" : "Speak after the greeting. Try “Book a deep cleaning for Thursday morning”."}</p>`;
+  $("log").innerHTML = `<p class="empty">${m === "chat" ? "Type a message. Try “What should I bring to my appointment?”" : "Speak after the greeting. Try “I'd like a dermatology appointment on Friday”."}</p>`;
   status("Connecting…"); idle = "Online";
   return (ready = connect(g, m));
 }

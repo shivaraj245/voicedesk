@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent Console</title>
+<title>Lotus Hospital Front Desk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.24.0/dist/livekit-client.umd.min.js"></script>
 <style>
   :root {
     --bg:#fbfaf8; --card:#fff; --text:#14121a; --muted:#6b6878; --line:#ebe8f0;
-    --accent:#5b2ee6; --accent-soft:#efeaff; --green:#22a559; --danger:#e5484d; --bot:#f3f1f7;
+    --accent:#0e7c86; --accent-soft:#e2f4f5; --green:#22a559; --danger:#e5484d; --bot:#f3f1f7;
   }
   * { box-sizing:border-box; }
   body { margin:0; font:15px/1.5 "Plus Jakarta Sans", system-ui, sans-serif; background:var(--bg); color:var(--text); }
@@ -48,20 +48,20 @@
 </head>
 <body>
 <header><div class="wrap">
-  <div class="logo"><b>✦</b> Sparkle <span>Agent console</span></div>
+  <div class="logo"><b>✿</b> Lotus Hospital <span>Front desk console</span></div>
   <a class="btn" href="/admin">Admin</a>
 </div></header>
 
 <main class="wrap">
   <section class="card" id="oncall" hidden>
-    <div class="live"><b><span class="dot"></span><span id="call-status">On call with customer</span></b>
+    <div class="live"><b><span class="dot"></span><span id="call-status">On call with patient</span></b>
       <button class="btn danger" id="hang">Hang up</button></div>
     <div id="log"></div>
     <form id="chatform" hidden><input id="chattext" placeholder="Type a reply…" autocomplete="off"><button class="btn">Send</button></form>
   </section>
 
   <section class="card">
-    <h2>Waiting callers</h2>
+    <h2>Waiting patients</h2>
     <div class="scroll"><table>
       <thead><tr><th>Room</th><th>Mode</th><th>Reason</th><th>Waiting</th><th></th></tr></thead>
       <tbody id="queue"></tbody>
@@ -120,7 +120,7 @@ async function accept(id) {
   const reason = waiting[id]?.reason;
   room = new Room();
   room.on(RoomEvent.TrackSubscribed, track => { if (track.kind === Track.Kind.Audio) document.body.append(track.attach()); });
-  room.on(RoomEvent.ParticipantDisconnected, () => { if (!room?.remoteParticipants.size) $("call-status").textContent = "Customer left"; });
+  room.on(RoomEvent.ParticipantDisconnected, () => { if (!room?.remoteParticipants.size) $("call-status").textContent = "Patient left"; });
   room.on(RoomEvent.Disconnected, () => endCall());
   room.registerTextStreamHandler("lk.transcription", async (reader, from) => {
     const who = from.identity === room.localParticipant.identity ? "me" : "them";
@@ -136,8 +136,8 @@ async function accept(id) {
     await room.connect(url, token);
     if (!isChat) await room.localParticipant.setMicrophoneEnabled(true);  // chat = text only, no mic
   } catch (e) { alert("Couldn't connect: " + e.message); room?.disconnect(); return endCall(); }
-  const who = isChat ? "Chatting with customer" : "On call with customer";
-  $("call-status").textContent = room.remoteParticipants.size ? who : "Customer left";
+  const who = isChat ? "Chatting with patient" : "On call with patient";
+  $("call-status").textContent = room.remoteParticipants.size ? who : "Patient left";
   $("hang").textContent = isChat ? "End chat" : "Hang up";
   $("chatform").hidden = !isChat;
   $("log").innerHTML = ""; $("oncall").hidden = false;

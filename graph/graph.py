@@ -1,4 +1,4 @@
-"""VoiceDesk conversation graph.
+"""VoiceDesk conversation graph (Lotus Hospital receptionist).
 
     START → agent ──tool calls──→ tools ──staged booking──→ read_back → END
               ↑                     │
@@ -43,7 +43,7 @@ def default_llm():
 
 def tool_error(e: Exception) -> str:
     # API down, Qdrant down, bad JSON...: the LLM gets a message it can recover from instead of the turn crashing.
-    return f"Error: {type(e).__name__}. Apologise briefly and offer to transfer to a team member."
+    return f"Error: {type(e).__name__}. Apologise briefly and offer to transfer to the front desk."
 
 
 def build_graph(llm=None, checkpointer=None):
@@ -66,7 +66,7 @@ def build_graph(llm=None, checkpointer=None):
     def read_back(state: State):
         d = state["draft"]
         digits = " ".join(d["phone"].lstrip("+"))
-        text = (f"Just to confirm: {d['service']} on {say_time(datetime.fromisoformat(d['start_at']))}, "
+        text = (f"Just to confirm: a {d['service']} appointment on {say_time(datetime.fromisoformat(d['start_at']))}, "
                 f"for {d['name']}, phone number {digits}. Shall I book it?")
         return {"messages": [AIMessage(text)], "draft": {**d, "read_back": True, "at": len(state["messages"])}}
 

@@ -1,31 +1,46 @@
-# Sparkle Home Services FAQ
+# Lotus Multispeciality Hospital FAQ
 
-## What services do you offer and how much do they cost?
-Standard cleaning takes about 2 hours and costs 1,499 rupees. Deep cleaning takes about 4 hours and costs 3,499 rupees. Sofa cleaning takes about 1 hour and costs 799 rupees for a three-seater.
+## Which departments can I book an appointment with?
+Lotus Hospital takes outpatient (OPD) doctor appointments in general medicine, pediatrics, orthopedics, dermatology, gynecology, cardiology, ENT and dental. Each OPD appointment is a 1 hour slot. We also book the full body health checkup, which takes about 2 hours.
 
-## What is included in a standard cleaning?
-Dusting of all reachable surfaces, sweeping and mopping floors, cleaning kitchen counters and the outside of appliances, and cleaning bathrooms including toilet, sink and shower area.
+## How much is a consultation?
+A general medicine consultation costs 600 rupees. A specialist consultation (pediatrics, orthopedics, dermatology, gynecology, cardiology or ENT) costs 900 rupees. A dental consultation costs 500 rupees. The full body health checkup package costs 2,499 rupees.
 
-## What is included in a deep cleaning?
-Everything in a standard cleaning plus inside the fridge and microwave, kitchen cabinets inside and out, scrubbing tiles and grout, cleaning fans, switchboards, doors and windows.
+## What are your OPD hours?
+OPD appointments run Monday to Saturday. Appointments start on the hour from 9 AM to 4 PM and must finish by 5 PM. The OPD is closed on Sunday. The Emergency department is open 24 hours a day, 7 days a week.
 
-## Do I need to provide cleaning supplies?
-No. Our team brings all supplies and equipment, including eco-friendly cleaning products. If you prefer we use your products, just tell the team when they arrive.
+## What should I bring to my appointment?
+Please bring a photo ID, your previous prescriptions and any medical reports, and arrive 15 minutes early to register at the front desk.
 
-## What are your working hours?
-Appointments start between 9 AM and 5 PM, Monday to Saturday. We are closed on Sundays.
+## Do you accept insurance?
+Yes. Lotus Hospital offers cashless treatment with major insurers and TPAs, including Star Health, HDFC ERGO, ICICI Lombard and Niva Bupa. Please visit the insurance desk on the ground floor with your insurance card and photo ID.
 
-## Which areas do you serve?
-We currently serve all of Bengaluru within the outer ring road, plus Whitefield and Electronic City.
+## How do I pay? Do I need to pay to book?
+No payment is needed to book an appointment. You pay at the hospital by UPI, debit or credit card, or cash.
 
-## How do I pay?
-You pay after the job is done, by UPI, card, or cash. There is no advance payment.
+## How do I prepare for the full body health checkup?
+The health checkup needs fasting for 10 to 12 hours before your appointment. Water is fine. The checkup takes about 2 hours and the full report is ready in 48 hours.
 
-## Can I cancel or reschedule?
-Yes, for free, up to 2 hours before the appointment. You can do it on this call.
+## When will I get my lab reports?
+Lab reports are sent on the Lotus patient app and on WhatsApp within 24 hours. The health checkup report comes in 48 hours.
 
-## Are you okay with pets at home?
-Yes. Our cleaners are comfortable around pets. We ask that pets are kept in another room during deep cleaning because we use stronger products.
+## Is there parking at the hospital?
+Yes. Parking is free for the first 2 hours.
 
-## Do I need to be at home during the cleaning?
-Someone should be home to let the team in and check the work at the end. You don't need to be present the whole time.
+## What are the visiting hours?
+Visiting hours for inpatients are 4 PM to 7 PM. One attendant is allowed to stay with each inpatient.
+
+## What should I do in an emergency?
+For chest pain, breathing difficulty, signs of a stroke, heavy bleeding or if someone is unconscious, call 108 (or 112) for an ambulance right away, or come straight to the Lotus Hospital Emergency department, which is open 24/7. Emergency care is never booked as an appointment.
+
+## Can I cancel or reschedule my appointment?
+Yes, there is no charge to cancel or reschedule an OPD appointment. You can do it on this call.
+
+## Can you tell me what medicine to take?
+No. The assistant cannot give medical advice, a diagnosis or medicine doses. Please consult a doctor. We can book you an appointment.
+
+## Can I talk to a person?
+Yes. The assistant can transfer you to the front desk, where a patient care coordinator will help you.
+
+## What languages does the phone line support?
+The phone line is English only.

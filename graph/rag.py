@@ -95,8 +95,8 @@ def _embed_query(question: str):
     return d, models.SparseVector(indices=s.indices.tolist(), values=s.values.tolist())
 
 
-# Measured by scripts/rag_eval.py (25 questions): dense hit@1 0.88 / MRR 0.91 at ~30-60 ms beat hybrid RRF
-# (0.74 / 0.84) and hybrid+rerank (0.80 / 0.88, +1-1.4 s on CPU). Default is dense; the others stay switchable.
+# Measured by scripts/rag_eval.py (25 questions, ~20 ms dense).
+# Hospital guide eval (hit@1 / MRR): dense 1.00 / 1.00, hybrid 0.88 / 0.94, hybrid+rerank 0.84 / 0.90 (+~0.5 s on CPU).
 RAG_MODE = os.getenv("RAG_MODE", "dense")  # dense | hybrid | rerank
 
 

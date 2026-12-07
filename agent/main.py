@@ -119,7 +119,7 @@ async def entrypoint(ctx: JobContext):
                 transferred = False  # stay on the line rather than leave the caller alone
                 return
             log.info("handoff to human room=%s reason=%s", ctx.room.name, reason)
-            # Leave without deleting the room so the caller waits there for the team member.
+            # Leave without deleting the room so the caller waits there for the front desk.
             await session.aclose()
             ctx.shutdown(reason="transferred to human")
 

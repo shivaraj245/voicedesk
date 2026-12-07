@@ -16,8 +16,10 @@ from sqlalchemy.exc import IntegrityError
 
 from db import Booking, Call, Handoff, Session, init_db
 
-SERVICES = {"standard cleaning": 2, "deep cleaning": 4, "sofa cleaning": 1}  # name -> hours
-OPEN_HOUR, CLOSE_HOUR = 9, 18  # slots start on the hour, Mon-Sat
+# OPD departments -> appointment length in hours. Emergency is 24/7 and never booked here.
+SERVICES = {d: 1 for d in ("general medicine", "pediatrics", "orthopedics", "dermatology", "gynecology",
+                           "cardiology", "ent", "dental")} | {"health checkup": 2}
+OPEN_HOUR, CLOSE_HOUR = 9, 17  # OPD slots start on the hour, Mon-Sat, must finish by 5pm
 
 
 @asynccontextmanager
@@ -132,11 +134,12 @@ def services():
     return [{"name": n, "hours": h} for n, h in SERVICES.items()]
 
 
-def _taken(s, day: date) -> set[datetime]:
+def _taken(s, day: date, service: str) -> set[datetime]:
     start = datetime.combine(day, time())
     rows = s.scalars(
         select(Booking.start_at).where(
             Booking.status == "booked",
+            Booking.service == service,
             Booking.start_at >= start,
             Booking.start_at < start + timedelta(days=1),
         )
@@ -146,9 +149,9 @@ def _taken(s, day: date) -> set[datetime]:
 
 def _check_slot(start_at: datetime, service: str) -> None:
     if start_at.weekday() == 6 or not (OPEN_HOUR <= start_at.hour < CLOSE_HOUR) or start_at.minute:
-        raise HTTPException(422, "Slots are on the hour, 9am-6pm, Monday to Saturday")
+        raise HTTPException(422, "OPD slots are on the hour, 9am-5pm, Monday to Saturday")
     if start_at.hour + SERVICES[service] > CLOSE_HOUR:
-        raise HTTPException(422, f"A {service} takes {SERVICES[service]} hours and must finish by 6pm")
+        raise HTTPException(422, f"A {service} appointment takes {SERVICES[service]} hours and must finish by 5pm")
     if start_at < datetime.now():
         raise HTTPException(422, "That time is in the past")
 
@@ -159,15 +162,15 @@ def _hours(service: str) -> int:
     return SERVICES[service]
 
 
-# ponytail: one crew per start slot; overlapping different-length bookings aren't checked. Add range checks with a 2nd crew model.
+# ponytail: one appointment per department per start hour; a 2-hour checkup doesn't block its 2nd hour. Add range checks with per-doctor capacity.
 @app.get("/availability")
-def availability(day: date, service: str | None = None):
-    """Free start times; with `service`, only starts that finish by closing."""
-    last = CLOSE_HOUR - (_hours(service) if service else 1)
+def availability(day: date, service: str):
+    """Free start times for a department that finish by closing."""
+    last = CLOSE_HOUR - _hours(service)
     if day.weekday() == 6:
         return {"day": day, "slots": []}
     with Session() as s:
-        taken = _taken(s, day)
+        taken = _taken(s, day, service)
     now = datetime.now()
     slots = [
         datetime.combine(day, time(h))

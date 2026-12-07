@@ -28,14 +28,14 @@ async def free_slots(c, need):
         day = date.today() + timedelta(days=d)
         if day.weekday() == 6:
             continue
-        slots = (await c.get("/availability", params={"day": day.isoformat()})).json()["slots"]
+        slots = (await c.get("/availability", params={"day": day.isoformat(), "service": "general medicine"})).json()["slots"]
         if len(slots) >= need:
             return slots[:need]
     sys.exit(f"no day 3-5 days ahead with {need} free slots")
 
 
 def book(c, slot):
-    return c.post("/bookings", json={"name": "Race Test", "phone": phone(), "service": "standard cleaning", "start_at": slot})
+    return c.post("/bookings", json={"name": "Race Test", "phone": phone(), "service": "general medicine", "start_at": slot})
 
 
 async def main():

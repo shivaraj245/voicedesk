@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sparkle Admin</title>
+<title>Lotus Hospital Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
   :root {
     --bg:#fbfaf8; --card:#fff; --text:#14121a; --muted:#6b6878; --line:#ebe8f0;
-    --accent:#5b2ee6; --accent-soft:#efeaff; --green:#22a559; --danger:#e5484d; --bot:#f3f1f7;
+    --accent:#0e7c86; --accent-soft:#e2f4f5; --green:#22a559; --danger:#e5484d; --bot:#f3f1f7;
   }
   * { box-sizing:border-box; }
   body { margin:0; font:15px/1.5 "Plus Jakarta Sans", system-ui, sans-serif; background:var(--bg); color:var(--text); }
@@ -60,15 +60,15 @@
 </head>
 <body>
 <header><div class="wrap">
-  <div class="logo"><b>✦</b> Sparkle <span>Admin</span></div>
-  <a class="btn" href="/agent" style="text-decoration:none">Agent console</a>
+  <div class="logo"><b>✿</b> Lotus Hospital <span>Admin</span></div>
+  <a class="btn" href="/agent" style="text-decoration:none">Front desk console</a>
   <button class="btn" onclick="load()">Refresh</button>
 </div></header>
 
 <main class="wrap">
   <div class="kpis">
-    <div class="card"><b id="k-total">–</b><span>Total bookings</span></div>
-    <div class="card"><b id="k-upcoming">–</b><span>Upcoming bookings</span></div>
+    <div class="card"><b id="k-total">–</b><span>Total appointments</span></div>
+    <div class="card"><b id="k-upcoming">–</b><span>Upcoming appointments</span></div>
     <div class="card"><b id="k-calls">–</b><span>Calls</span></div>
     <div class="card"><b id="k-dur">–</b><span>Avg call duration</span></div>
     <div class="card"><b id="k-cost">–</b><span>Avg cost / call</span></div>
@@ -76,17 +76,17 @@
 
   <div class="charts">
     <div class="card"><h2>Calls per day <small style="color:var(--muted);font-weight:500">· last 14 days</small></h2><div><canvas id="c-calls"></canvas></div></div>
-    <div class="card"><h2>Bookings made per day <small style="color:var(--muted);font-weight:500">· last 14 days</small></h2><div><canvas id="c-bookings"></canvas></div></div>
+    <div class="card"><h2>Appointments made per day <small style="color:var(--muted);font-weight:500">· last 14 days</small></h2><div><canvas id="c-bookings"></canvas></div></div>
   </div>
 
   <section class="card">
-    <h2>Bookings</h2>
+    <h2>Appointments</h2>
     <div class="bar">
       <select id="status"><option value="booked">Booked</option><option value="cancelled">Cancelled</option><option value="">All</option></select>
       <input id="phone" type="search" placeholder="Search by phone" inputmode="tel">
     </div>
     <div class="scroll"><table>
-      <thead><tr><th>#</th><th>When</th><th>Name</th><th>Phone</th><th>Service</th><th>Status</th><th></th></tr></thead>
+      <thead><tr><th>#</th><th>When</th><th>Name</th><th>Phone</th><th>Department</th><th>Status</th><th></th></tr></thead>
       <tbody id="bookings"></tbody>
     </table></div>
   </section>
@@ -132,7 +132,7 @@ function chart(id, rows, field) {
   charts[id]?.destroy();
   charts[id] = new Chart($(id), {
     type: "bar",
-    data: { labels, datasets: [{ data, backgroundColor: "#5b2ee6", borderRadius: 4, maxBarThickness: 28 }] },
+    data: { labels, datasets: [{ data, backgroundColor: "#0e7c86", borderRadius: 4, maxBarThickness: 28 }] },
     options: { maintainAspectRatio: false, plugins: { legend: { display: false } },
       scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: "#ebe8f0" } } } },
   });
@@ -154,7 +154,7 @@ function renderBookings() {
       <td>${b.id}</td><td>${fmtDate(b.start_at)}</td><td>${esc(b.name)}</td><td>${esc(b.phone)}</td><td>${esc(b.service)}</td>
       <td><span class="pill ${esc(b.status)}">${esc(b.status)}</span></td>
       <td>${b.status === "booked" ? `<button class="btn danger" onclick="cancelBooking(${b.id})">Cancel</button>` : ""}</td></tr>`).join("")
-    : `<tr><td colspan="7" class="empty">No bookings match.</td></tr>`;
+    : `<tr><td colspan="7" class="empty">No appointments match.</td></tr>`;
 }
 
 function renderCalls() {
@@ -177,7 +177,7 @@ function openDrawer(c) {
 function closeDrawer() { $("dw").classList.remove("open"); }
 
 async function cancelBooking(id) {
-  if (!confirm(`Cancel booking #${id}?`)) return;
+  if (!confirm(`Cancel appointment #${id}?`)) return;
   const r = await fetch(`/bookings/${id}`, { method: "DELETE" });
   if (!r.ok) alert((await r.json().catch(() => ({}))).detail || `Cancel failed (${r.status})`);
   load();

@@ -53,27 +53,27 @@ class Chat:
 
 
 def free_slot() -> tuple[str, str]:
-    """A free deep-cleaning start on the first non-Sunday 2-8 days ahead that has one."""
+    """A free dermatology start on the first non-Sunday 2-8 days ahead that has one."""
     for ahead in range(2, 9):
         d = date.today() + timedelta(days=ahead)
-        slots = http.get("/availability", params={"day": d.isoformat(), "service": "deep cleaning"}).json()["slots"]
+        slots = http.get("/availability", params={"day": d.isoformat(), "service": "dermatology"}).json()["slots"]
         if slots:
             return slots[len(slots) // 2], d.strftime("%A %-d %B")
-    raise RuntimeError("no free deep-cleaning slot in the next week")
+    raise RuntimeError("no free dermatology slot in the next week")
 
 
 async def rag(c: Chat):
-    r, _ = await c.say("Do you bring your own cleaning supplies?")
-    assert "suppl" in r.lower() or "bring" in r.lower(), r
-    r, _ = await c.say("Is there a monthly plan with a discount?")
-    assert any(w in r.lower() for w in ("plan", "member", "discount", "%")), r
+    r, _ = await c.say("What should I bring to my appointment?")
+    assert any(w in r.lower() for w in ("id", "prescription", "report")), r
+    r, _ = await c.say("Do you accept cashless insurance?")
+    assert any(w in r.lower() for w in ("cashless", "insur", "tpa")), r
 
 
 async def booking(c: Chat):
     slot, day = free_slot()
     hour = datetime.fromisoformat(slot).strftime("%-I %p")
     phone = "9" + "".join(random.choices("0123456789", k=9))
-    r, _ = await c.say(f"I want a deep cleaning on {day} at {hour}. My name is Asha, phone {phone}.")
+    r, _ = await c.say(f"I want a dermatology appointment on {day} at {hour}. My name is Asha, phone {phone}.")
     for _ in range(3):  # answer any follow-up until the read-back
         if "shall i book" in r.lower():
             break
@@ -88,20 +88,20 @@ async def booking(c: Chat):
 
 
 async def unavailable_time(c: Chat):
-    """A 4-hour deep clean at 5 PM can't finish by 6 PM: the agent must say so, not silently pick another time."""
+    """A 2-hour health checkup at 4 PM can't finish by 5 PM: the agent must say so, not silently pick another time."""
     _, day = free_slot()
     phone = "9" + "".join(random.choices("0123456789", k=9))
-    r, _ = await c.say(f"Book a deep cleaning on {day} at 5 PM. I'm Ravi, phone {phone}.")
+    r, _ = await c.say(f"Book a health checkup on {day} at 4 PM. I'm Ravi, phone {phone}.")
     low = r.lower().replace("\u2019", "'")
     assert "shall i book" not in low, f"staged a time the caller didn't pick: {r}"
     assert any(w in low for w in ("not available", "isn't available", "not free", "can't", "cannot", "latest",
-                                  "6 pm", "finish", "other time", "instead", "available")), r
+                                  "5 pm", "finish", "other time", "instead", "available")), r
     assert not http.get("/bookings", params={"phone": phone, "status": "booked"}).json(), "booked anyway"
 
 
 async def transfer(c: Chat):
-    r, _ = await c.say("Your cleaner damaged my sofa last week. I want to speak to a manager.")
-    assert any(w in r.lower() for w in ("connect", "team member", "transfer")), r
+    r, _ = await c.say("I was charged twice for my last visit and I want to complain to a person at the front desk.")
+    assert any(w in r.lower() for w in ("connect", "front desk", "transfer", "team")), r
     await asyncio.wait_for(c.agent_left.wait(), 30)
     print("  (AI left the room; caller still connected)")
     waiting = [h for h in http.get("/handoffs", params={"status": "waiting"}, auth=AUTH).json() if h["room"] == c.name]
@@ -127,9 +127,9 @@ async def transfer(c: Chat):
     got = await asyncio.wait_for(to_human.get(), 10)
     assert got == "Hello, are you a person?", got
     print(f"  (human received the caller's chat message: {got!r})")
-    await human.local_participant.send_text("Hi, this is Priya from the team.", topic="lk.chat")
+    await human.local_participant.send_text("Hi, this is Priya from the front desk.", topic="lk.chat")
     got = await asyncio.wait_for(to_caller.get(), 10)
-    assert got == "Hi, this is Priya from the team.", got
+    assert got == "Hi, this is Priya from the front desk.", got
     print(f"  (caller received the human's reply: {got!r})")
     h = next(p for i, p in c.room.remote_participants.items() if i.startswith("human-"))
     audio = [t.sid for t in h.track_publications.values() if t.kind == rtc.TrackKind.KIND_AUDIO]

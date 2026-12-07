@@ -18,31 +18,31 @@ from graph import rag
 
 # (caller question, acceptable heading substrings)
 CASES = [
-    ("can I get a GST invoice for my company", ["Invoices, GST and Refunds", "GST invoice with my GSTIN"]),
-    ("is tax extra on top of the price", ["Invoices, GST and Refunds", "Is GST included"]),
-    ("my dog gets scared of loud noises, is that a problem", ["Pets at Home During", "Can my pets stay", "okay with pets"]),
-    ("will the chemicals harm my toddler", ["Allergies, Children and Pet Safety", "safe for children and pets"]),
-    ("I sneeze a lot with strong smells, can you use something mild", ["Allergies, Children and Pet Safety", "allergies. Can you use fragrance-free"]),
-    ("I saw cockroaches in my kitchen, can you get rid of them", ["Mould, Damp and Pest", "pest control"]),
-    ("there are black patches on my bathroom wall from the rain", ["Mould, Damp and Pest"]),
-    ("we just finished painting the flat, there is dust everywhere", ["Post-Construction and Renovation", "after renovation or painting"]),
-    ("I'm vacating my rented apartment next week", ["Move-In and Move-Out", "Move-in and move-out", "move-out cleaning"]),
-    ("do you come to Yelahanka", ["Localities Served and Not Served", "Yelahanka or Sarjapur"]),
-    ("what if your guys break my vase", ["Damage, Breakage and Insurance", "something gets damaged"]),
-    ("the house still looked dirty after you left", ["Quality Guarantee and Free Re-Clean", "not happy with the cleaning"]),
-    ("how do I know the person at my door is genuine", ["Team Vetting, Background Checks", "cleaner is from Sparkle", "background-checked"]),
-    ("can I pay with Google Pay", ["Payment Methods", "How can I pay", "How do I pay"]),
-    ("do I have to pay anything upfront", ["Payment Methods", "pay in advance", "How do I pay"]),
-    ("I need to move my appointment to another day", ["Rescheduling and Cancellation", "reschedule my booking", "cancel or reschedule"]),
-    ("the cleaners haven't shown up yet and it's been an hour", ["Late Arrival and No-Show", "team is late"]),
-    ("I won't be home, can the watchman let them in", ["Access, Keys, Gated", "keys with security", "need to be home", "need to be at home"]),
-    ("do you guys clean on Sundays", ["Appointment Times and Working Days", "book a cleaning on Sunday", "working hours"]),
-    ("is there a subscription for regular cleaning every month", ["Membership Plans", "monthly plan"]),
-    ("I want to recommend you to my neighbour, do I get anything", ["Referral Programme", "referral programme"]),
-    ("can you clean our startup's office space", ["Office and Corporate", "clean offices"]),
-    ("my couch has coffee stains, how long till I can sit on it", ["Sofa Cleaning"]),
-    ("does the intensive clean do the inside of the refrigerator", ["Deep Cleaning: What Is Included", "inside the fridge", "included in a deep cleaning"]),
-    ("I want to speak to a real person", ["Complaints and Escalation", "talk to a human", "Contact Details"]),
+    ("what should I carry when I come to see the doctor", ["What to Bring", "documents do I need", "What should I bring"]),
+    ("do you take Star Health cashless", ["Insurance and Cashless", "accept health insurance", "accept insurance"]),
+    ("how much does it cost to see a general physician", ["General Medicine", "general physician consultation cost", "Consultation Fees", "How much is a consultation"]),
+    ("what's the fee for a skin specialist", ["specialist consultation", "Dermatology", "Consultation Fees", "How much is a consultation"]),
+    ("how much is a dental check-up", ["Dental", "How much is a consultation"]),
+    ("what does the full body checkup cost and what's included", ["Full Body Health Checkup", "full body checkup cost"]),
+    ("can I eat breakfast before my health checkup", ["Fasting and Preparation", "fast for the health checkup", "prepare for the full body"]),
+    ("when will my blood test results come", ["Lab Reports", "blood test report", "When will I get my lab reports"]),
+    ("is the OPD open on Sunday", ["OPD Hours", "OPD open on Sunday", "What are your OPD hours"]),
+    ("what's the last appointment time in the evening", ["OPD Hours", "earliest and latest", "evening appointment", "What are your OPD hours"]),
+    ("my father has chest pain right now", ["Red-Flag Symptoms", "Emergency Department", "chest pain right now", "What should I do in an emergency"]),
+    ("how do I get an ambulance", ["Emergency Department and Ambulance", "call an ambulance", "What should I do in an emergency"]),
+    ("I need to move my appointment to Friday", ["Rescheduling", "reschedule my appointment", "cancel or reschedule"]),
+    ("will I be charged if I don't turn up", ["No-Show", "miss my appointment"]),
+    ("can I pay using PhonePe", ["Payment Methods", "UPI or Google Pay", "How do I pay"]),
+    ("do I have to pay something to confirm the booking", ["Payment Methods", "pay when I book", "Do I need to pay to book"]),
+    ("is there free parking", ["Parking", "Is there parking"]),
+    ("when can relatives visit a patient in the ward", ["Visiting Hours", "visiting hours", "Maternity Ward Visiting"]),
+    ("I want a copy of my old hospital records", ["Medical Records", "copy of my medical records"]),
+    ("can I do a video call with the doctor instead of coming in", ["Telemedicine", "video consultation"]),
+    ("is the medicine shop open at 2 am", ["Pharmacy", "pharmacy open at night"]),
+    ("my mother uses a wheelchair, is the building accessible", ["Accessibility", "wheelchairs"]),
+    ("I want to talk to a human", ["Talking to a Human", "real person", "talk to a person"]),
+    ("I'm not happy with how I was treated, where do I complain", ["Complaints", "make a complaint"]),
+    ("what's the paperwork when my husband gets discharged", ["Discharge Process", "discharge take"]),
 ]
 K = 10  # rank depth for MRR
 
@@ -59,6 +59,7 @@ def rank(headings: list[str], expected: list[str]) -> int | None:
 
 
 async def full(q):
+    rag.RAG_MODE = "rerank"  # search() follows RAG_MODE (default dense); force the full pipeline here
     return [heading(t) for t in await rag.search(q, k=K)]
 
 
@@ -99,7 +100,7 @@ async def ensure_seeded():
         if i < 30:
             await asyncio.sleep(10)
     print("not seeded after 5 min, seeding myself")
-    subprocess.run([sys.executable, "-m", "graph.rag", "graph/faq.md", "graph/kb/sparkle_handbook.md"], check=True)
+    subprocess.run([sys.executable, "-m", "graph.rag", "graph/faq.md", "graph/kb/lotus_patient_guide.md"], check=True)
 
 
 async def main():

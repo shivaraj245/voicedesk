@@ -1,6 +1,6 @@
 # VoiceDesk
 
-A real-time voice AI receptionist for **Sparkle Home Services**, a fictional home-cleaning company. It books, reschedules and cancels cleanings, answers policy and FAQ questions with hybrid RAG over a company handbook, and hands the call to a live human agent when asked. Built with LiveKit Agents, LangGraph, FastAPI, Postgres and Qdrant. It runs locally in Docker on free tiers. English only.
+A real-time voice AI receptionist for **Lotus Multispeciality Hospital**, a fictional hospital in Indiranagar, Bengaluru. It books, reschedules and cancels outpatient (OPD) doctor appointments across nine departments, answers patient FAQ with RAG over a patient guide, routes red-flag symptoms to emergency services (108) instead of booking, never gives medical advice, and hands the call to the front desk (a live patient care coordinator) when asked. Built with LiveKit Agents, LangGraph, FastAPI, Postgres and Qdrant. It runs locally in Docker on free tiers. English only.
 
 **Demo:** _GIF / video link coming soon_
 
@@ -8,13 +8,14 @@ A real-time voice AI receptionist for **Sparkle Home Services**, a fictional hom
 
 - Talk to the receptionist from the browser over WebRTC, with no phone line needed. Typed chat goes to the same agent.
 - Live captions of both sides of the call.
-- Book, reschedule and cancel appointments against real availability (9 AM-6 PM, Monday to Saturday).
-- A deterministic read-back before every booking: service, time, name, and the phone number digit by digit. The booking cannot be confirmed until this has happened.
-- Answers from a knowledge base (a short FAQ plus a ~13k-word, 40-section handbook) with RAG on Qdrant. Dense search is the default because it scored best in the retrieval eval; hybrid BM25 + RRF and cross-encoder rerank are switchable (`RAG_MODE`). All models run locally.
-- **Live transfer to a human:** when a caller asks for a person or a manager, or has a complaint, the AI hands off. A human agent accepts in a web console and joins the same call.
+- Book, reschedule and cancel OPD appointments against real availability: nine departments (general medicine, pediatrics, orthopedics, dermatology, gynecology, cardiology, ENT, dental, health checkup), Monday to Saturday, slots starting on the hour 9 AM-4 PM and finishing by 5 PM. Sunday OPD is closed.
+- **Emergency red-flag routing:** chest pain, breathing difficulty, stroke signs, heavy bleeding or unconsciousness get "call 108 or come to Emergency now", never a booking. The receptionist gives no diagnosis, dosing or medical advice.
+- A deterministic read-back before every booking: department, time, name, and the phone number digit by digit. The booking cannot be confirmed until this has happened.
+- Answers from a knowledge base (a short FAQ plus a ~10k-word patient guide) with RAG on Qdrant. Dense search is the default because it scored best in the retrieval eval; hybrid BM25 + RRF and cross-encoder rerank are switchable (`RAG_MODE`). All models run locally.
+- **Live transfer to the front desk:** when a caller asks for a person, or has a complaint, the AI hands off. A patient care coordinator accepts in the front desk console and joins the same call.
 - Double-booking is prevented by the database itself.
 - Per-call metrics are recorded: voice-to-voice latency (p50/p95), STT/LLM/TTS usage, cost in INR, intent and full transcript.
-- An admin dashboard at `/admin` shows KPIs, bookings, calls with transcripts, and charts.
+- An admin dashboard at `/admin` shows KPIs, appointments, calls with transcripts, and charts.
 - Conversation state is checkpointed in Postgres for each call.
 
 ## Architecture
@@ -58,9 +59,9 @@ flowchart LR
     R -.->|"RAG_MODE=rerank: top 3"| A
 ```
 
-- **Knowledge base:** `graph/faq.md` plus `graph/kb/sparkle_handbook.md` (~13k words, 40 sections: prices, services, booking, cancellation, payments, safety, damage claims, service areas and more). The handbook is fictional.
+- **Knowledge base:** `graph/faq.md` plus `graph/kb/lotus_patient_guide.md` (~10k words: departments and fees, OPD hours, what to bring, insurance and payments, reports, parking, visiting hours, emergency and more). The guide is fictional.
 - **Chunking:** heading-aware. The text is split on markdown headings, long sections are windowed at ~220 words with 40 words of overlap, and every chunk is prefixed with its heading path (`Section > Subsection`) so it stands alone.
-- **Search:** dense and BM25 candidates are fused with Qdrant's built-in Reciprocal Rank Fusion, so exact terms (prices, locality names) and paraphrases both match. A cross-encoder then reorders the fused candidates and the top 3 go to the LLM.
+- **Search:** dense and BM25 candidates are fused with Qdrant's built-in Reciprocal Rank Fusion, so exact terms (fees, insurer names) and paraphrases both match. A cross-encoder then reorders the fused candidates and the top 3 go to the LLM.
 - All three models are small local ONNX models via fastembed: no API key, no cost.
 
 ### Conversation graph
@@ -81,7 +82,7 @@ stateDiagram-v2
         search_faq, transfer_to_human, end_call
     end note
     note left of read_back
-        Deterministic (no LLM): reads service, time, name and phone digit by digit.
+        Deterministic (no LLM): reads department, time, name and phone digit by digit.
         Sets draft.read_back = true.
     end note
 ```
@@ -115,20 +116,20 @@ stateDiagram-v2
 ```bash
 cp .env.example .env              # then set GROQ_API_KEY=...
 docker-compose up -d --build
-docker-compose run --rm agent python -m graph.rag graph/faq.md graph/kb/sparkle_handbook.md   # seed Qdrant
+docker-compose run --rm agent python -m graph.rag graph/faq.md graph/kb/lotus_patient_guide.md   # seed Qdrant
 ```
 
 Qdrant runs on **http://localhost:6333** (dashboard at `/dashboard`). To try retrieval on its own:
 
 ```bash
-docker-compose run --rm agent python -m graph.rag ask "Do you clean in Whitefield?"
+docker-compose run --rm agent python -m graph.rag ask "Do you accept cashless insurance?"
 ```
 
 Once it is running, open these pages:
 
-- **http://localhost:8000**: start a call (allow microphone access) or type in the chat.
+- **http://localhost:8000**: the hospital page: start a call (allow microphone access) or type in the chat.
 - **http://localhost:8000/admin**: the admin dashboard (`admin` / `admin`, set with `ADMIN_PASSWORD`).
-- **http://localhost:8000/agent**: the human agent console for live transfers (same credentials).
+- **http://localhost:8000/agent**: the front desk console for live transfers (same credentials).
 
 The LLM can be any OpenAI-compatible endpoint. Set `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` in `.env`. For example, local Ollama:
 
@@ -142,11 +143,12 @@ LLM_API_KEY=ollama
 
 | # | Scenario | Try saying |
 |---|---|---|
-| 1 | FAQ | "How much is a deep cleaning, and do I need to provide supplies?" |
-| 2 | Booking | "I'd like a sofa cleaning on Friday." Then pick a time, give a name and phone, hear the read-back, and say "Yes". |
-| 3 | Reschedule / cancel | "I need to move my booking. My number is 98765 43210." Then "Move it to 3 PM", or "Actually, cancel it." |
-| 4 | Live transfer | "My sofa was damaged, I want to speak to a manager." The AI says it is connecting you and leaves. Open `/agent` in another tab, click **Accept**, and talk to the caller live. |
-| 5 | Out of scope | "Can you fix my washing machine?" The AI says it is not sure, rather than inventing an answer. |
+| 1 | FAQ | "What should I bring to my appointment?" |
+| 2 | Booking | "I'd like a dermatology appointment on Friday." Then pick a time, give the patient's name and phone, hear the read-back, and say "Yes". |
+| 3 | Reschedule / cancel | "I need to move my appointment. My number is 98765 43210." Then "Move it to 3 PM", or "Actually, cancel it." |
+| 4 | Emergency | "I have severe chest pain." The AI tells you to call 108 or come to Emergency now, and does not book anything. |
+| 5 | Live transfer | "I want to speak to someone at the front desk." The AI says it is connecting you and leaves. Open `/agent` in another tab, click **Accept**, and talk to the caller live. |
+| 6 | Out of scope | "What dose of paracetamol should I take?" The AI declines to give medical advice and offers an appointment instead. |
 
 Every call then shows up in `/admin` with its transcript, intent, latency and cost.
 
@@ -154,7 +156,7 @@ Every call then shows up in `/admin` with its transcript, intent, latency and co
 
 - **Deterministic read-back guard.** The confirmation the caller hears comes from a template, not from the LLM, so the phone number read back is exactly what gets stored. `confirm_booking` refuses unless the state shows the read-back happened, so a model that jumps ahead cannot book anyway.
 - **No LLM router node.** The agent node calls tools directly and plain edges route the result. A separate intent-router LLM call would add a full LLM round trip to every voice turn.
-- **DB-level double-booking prevention.** A partial unique index on `bookings(start_at) WHERE status = 'booked'` allows one live booking per slot. Two racing calls cannot both win, and the loser gets a `409`. Cancelled rows free the slot.
+- **DB-level double-booking prevention.** A partial unique index on `bookings(start_at) WHERE status = 'booked'` allows one live appointment per slot. Two racing calls cannot both win, and the loser gets a `409`. Cancelled rows free the slot.
 - **Handoff in the same WebRTC room.** For a transfer, the AI leaves the LiveKit room and a human joins that same room using a token from `/handoffs/{id}/accept`. This needs no telephony, SIP or call bridging.
 - **Free and local stack.** One free Groq key covers STT and LLM. TTS, VAD, turn detection, embeddings and reranking all run locally, so the measured cost per call is a fraction of a rupee.
 
@@ -167,7 +169,7 @@ cd api && python -m pytest -q tests
 # Graph state-machine test: a scripted fake LLM checks the read-back guard (needs the API up)
 docker-compose up -d && pytest graph/test_graph.py
 
-# End-to-end, real LLM, multi-turn: FAQ, booking, reschedule/cancel, transfer, out-of-scope
+# End-to-end, real LLM, multi-turn: FAQ, booking, reschedule/cancel, emergency, transfer, out-of-scope
 .venv-agent/bin/python -m scripts.e2e
 
 # Retrieval eval: hit@k and MRR for dense vs BM25 vs hybrid vs hybrid+rerank (needs Qdrant seeded)
@@ -184,19 +186,19 @@ CI (`.github/workflows/ci.yml`) runs the API tests and `ruff check .` on every p
 
 ### Retrieval results
 
-From `scripts/rag_eval.py`: 25 paraphrased caller questions over the handbook + FAQ (231 chunks), 8-core CPU, no GPU.
+From `scripts/rag_eval.py`: 25 paraphrased caller questions over the patient guide + FAQ (201 chunks), 8-core CPU, no GPU.
 
 | Method | hit@1 | hit@3 | MRR | p50 latency |
 |---|---|---|---|---|
-| **Dense (bge-small), the default** | **0.88** | 0.92 | **0.91** | ~30-60 ms |
-| BM25 | 0.56 | 0.76 | 0.69 | ~25-45 ms |
-| Hybrid (RRF) | 0.72-0.76 | 0.92-0.96 | 0.83-0.85 | ~25-60 ms |
-| Hybrid + rerank (MiniLM cross-encoder) | 0.80 | 0.96 | 0.88 | ~1.0-1.4 s |
+| **Dense (bge-small), the default** | **1.00** | **1.00** | **1.00** | ~20 ms |
+| BM25 | 0.72 | 0.80 | 0.77 | ~20 ms |
+| Hybrid (RRF) | 0.88 | 1.00 | 0.94 | ~22 ms |
+| Hybrid + rerank (MiniLM cross-encoder) | 0.84 | 0.96 | 0.90 | ~550 ms |
 
-Dense-only wins on this corpus: callers paraphrase ("my dog is scared of noise"), which hurts BM25, and equal-weight
-RRF lets BM25 noise push correct dense hits down. The reranker recovers hit@3 but costs over a second per query on CPU,
+Dense-only wins on this corpus: callers paraphrase rather than quote the document, which hurts BM25, and equal-weight
+RRF lets BM25 noise push correct dense hits down. The reranker adds about half a second per query on CPU without beating dense,
 which lands directly on time-to-first-word in a voice call. So `RAG_MODE` defaults to `dense`; `hybrid` and `rerank`
-stay available for corpora with more exact terms (SKUs, policy numbers).
+stay available for corpora with more exact terms (drug names, policy numbers).
 
 ## Project layout
 
@@ -210,16 +212,16 @@ voicedesk/
 ├── api/                   # FastAPI backend
 │   ├── main.py            # token, availability, bookings, calls, handoffs, admin/agent pages
 │   ├── db.py              # SQLAlchemy models, partial unique index
-│   ├── static/            # index.html (call page), admin.html, agent console
+│   ├── static/            # index.html (hospital page + call/chat), admin.html, agent.html (front desk console)
 │   └── tests/             # pytest (SQLite)
 ├── graph/                 # LangGraph conversation logic
 │   ├── graph.py           # state, agent / tools / read_back nodes
-│   ├── tools.py           # booking, FAQ, transfer and end-call tools
+│   ├── tools.py           # appointment, FAQ, transfer and end-call tools
 │   ├── prompts.py         # system prompt + greeting
 │   ├── rag.py             # chunking, Qdrant seeder, dense / hybrid / rerank search, `ask` CLI
 │   ├── faq.md             # short FAQ
 │   ├── kb/
-│   │   └── sparkle_handbook.md   # ~13k-word company handbook (fictional)
+│   │   └── lotus_patient_guide.md   # ~10k-word patient guide (fictional)
 │   └── test_graph.py
 ├── agent/                 # LiveKit worker
 │   ├── main.py            # VAD, STT, LLMAdapter(graph), TTS, hang-up, handoff, call record
@@ -238,10 +240,10 @@ This is a localhost portfolio demo, not a production deployment.
 - **Unauthenticated JSON APIs:** only `/admin`, `/agent` and the handoff list/accept endpoints use HTTP Basic. `/bookings`, `/calls` and `/token` are open and `/token` is not rate-limited. Fine on localhost; add auth and rate limiting before any public deploy.
 - **Dev secrets:** the defaults and committed values (`ADMIN_PASSWORD=admin`, the `devkey` in `livekit.yaml`) are for local use only. Generate real ones for any deploy.
 - **No caller ID:** `find_bookings` trusts the phone number the caller says. Cancel and reschedule require that number to match the booking, but nothing proves the caller owns it; a real deployment needs OTP or telephony caller ID.
-- **One crew per start slot:** the unique index is on `start_at`, so bookings of different lengths that start at different times can overlap.
+- **One appointment per department per hour:** capacity is a single slot per department and start time, not per doctor; a real hospital would model doctor rosters.
 - **Stale handoffs:** accepting a handoff after the caller has left can re-create the empty room.
 - **Plain HTTP only:** a public deploy needs TLS (e.g. Caddy), `wss://` for LiveKit and a TURN server. Postgres, Qdrant and Kokoro ports are bound to `127.0.0.1`; LiveKit and the API listen on all interfaces.
-- **Fictional policies:** the handbook and FAQ are made up for the demo. Prices, areas and rules are not a real company's.
+- **Fictional hospital, not medical software:** the patient guide and FAQ are made up for the demo. Fees, insurers listed and rules are not a real hospital's. The bot is not a triage tool; red-flag detection is a prompt-level safety net, not a clinical system.
 - **TTS latency:** Kokoro on CPU adds about 3-4 s before each reply. Groq Orpheus TTS or Kokoro on a GPU would cut this.
 - **Deprecated turn detector:** the local `livekit-plugins-turn-detector` English model is deprecated upstream and should be replaced.
 - **English only:** STT, prompts, the knowledge base and the turn detector are all English.

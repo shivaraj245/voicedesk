@@ -1,4 +1,4 @@
-"""Tools the booking agent can call. Booking data lives behind the FastAPI backend; FAQ is pgvector."""
+"""Tools the hospital receptionist can call. Appointments live behind the FastAPI backend; the patient FAQ is Qdrant RAG."""
 
 import os
 import re
@@ -12,7 +12,8 @@ from langgraph.prebuilt import InjectedState
 from langgraph.types import Command
 
 API_URL = os.getenv("API_URL", "http://localhost:8000")
-SERVICES = ("standard cleaning", "deep cleaning", "sofa cleaning")  # mirrors api/main.py SERVICES
+SERVICES = ("general medicine", "pediatrics", "orthopedics", "dermatology", "gynecology", "cardiology", "ent", "dental",
+            "health checkup")  # mirrors api/main.py SERVICES
 _http = httpx.AsyncClient(base_url=API_URL, timeout=10)
 
 
@@ -41,10 +42,10 @@ def say_time(dt: datetime) -> str:
 
 
 @tool
-async def check_availability(day: str, service: str | None = None) -> str:
-    """List free start times for a day. `day` is YYYY-MM-DD. Open 9am-6pm, Monday to Saturday.
-    Pass `service` when known so only start times that finish by closing are listed."""
-    r = await _http.get("/availability", params={"day": day, **({"service": service.lower()} if service else {})})
+async def check_availability(day: str, service: str) -> str:
+    """List free appointment start times for a department on a day. `day` is YYYY-MM-DD.
+    OPD is 9am-5pm, Monday to Saturday. `service` is the department, e.g. "dermatology" or "health checkup"."""
+    r = await _http.get("/availability", params={"day": day, "service": service.lower()})
     if r.status_code != 200:
         return f"Error: {_detail(r)}"
     slots = [datetime.fromisoformat(s) for s in r.json()["slots"]]
@@ -61,7 +62,7 @@ async def propose_booking(
     start_at: str,
     tool_call_id: Annotated[str, InjectedToolCallId],
 ) -> Command:
-    """Stage a booking once you have the caller's name, phone number, service and a free slot.
+    """Stage an appointment once you have the patient's name, phone number, department (`service`) and a free slot.
     `start_at` is ISO 'YYYY-MM-DDTHH:00'. This does NOT book: the system reads the details back
     to the caller and waits for a yes."""
     def reply(msg: str) -> Command:
@@ -71,14 +72,14 @@ async def propose_booking(
     if not re.fullmatch(r"\+?\d{10,15}", phone):
         return reply("Invalid phone number: ask the caller to repeat it, 10 digits.")
     if service.lower() not in SERVICES:
-        return reply(f"Unknown service. Choose one of: {', '.join(SERVICES)}.")
+        return reply(f"Unknown department. Choose one of: {', '.join(SERVICES)}.")
     try:
         when = datetime.fromisoformat(start_at)
     except ValueError:
         return reply("start_at must be ISO like 2026-12-03T10:00.")
     r = await _http.get("/availability", params={"day": when.date().isoformat(), "service": service.lower()})
     if r.status_code != 200 or when.isoformat() not in r.json()["slots"]:
-        return reply("That time is not available for this service (taken, or it would finish after 6 PM). Tell the "
+        return reply("That time is not available for this department (taken, or it would finish after 5 PM). Tell the "
                      "caller, offer the free times from check_availability, and wait for them to choose. Never stage "
                      "a different time than the caller picked.")
     draft = {"name": name, "phone": phone, "service": service.lower(), "start_at": when.isoformat(), "read_back": False}
@@ -173,7 +174,7 @@ async def cancel_booking(
 
 @tool
 async def search_faq(question: str) -> str:
-    """Search the company FAQ (prices, what's included, supplies, pets, payment, areas served)."""
+    """Search the hospital patient guide (fees, doctors, what to bring, insurance, reports, visiting, parking, policies)."""
     from graph.rag import search
 
     hits = await search(question)
@@ -182,9 +183,10 @@ async def search_faq(question: str) -> str:
 
 @tool
 async def transfer_to_human(reason: str, tool_call_id: Annotated[str, InjectedToolCallId]) -> Command:
-    """Hand the call to a team member: caller wants a person or manager, has a complaint, or you cannot help.
-    `reason` is a short summary for the team member."""
-    msg = "Transfer started. Tell the caller in one short sentence that you are connecting them to a team member now."
+    """Hand the call to the front desk. ONLY when the caller asks for a person or complains about the hospital;
+    never for emergencies (tell them to call 108) or medical questions (offer an appointment).
+    `reason` is a short summary for the front desk."""
+    msg = "Transfer started. Tell the caller in one short sentence that you are connecting them to the front desk now."
     return Command(update={"transfer": reason, "messages": [ToolMessage(msg, tool_call_id=tool_call_id)]})
 
 

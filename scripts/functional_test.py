@@ -97,13 +97,13 @@ def token():
 
 # ---------- bookings ----------
 def slots(day: date) -> list[str]:
-    r = c.get("/availability", params={"day": day.isoformat()})
+    r = c.get("/availability", params={"day": day.isoformat(), "service": "dental"})
     r.raise_for_status()
     return [s[:19] for s in r.json()["slots"]]
 
 
 def booking_body(start: str, **kw) -> dict:
-    return {"name": "FTest", "phone": "+919999900000", "service": "sofa cleaning", "start_at": start} | kw
+    return {"name": "FTest", "phone": "+919999900000", "service": "dental", "start_at": start} | kw
 
 
 def bookings(cleanup: list[int]):

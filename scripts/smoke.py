@@ -97,7 +97,7 @@ async def test_chat(ctx):
     try:
         assert ctx["room"].startswith("chat-"), ctx["room"]
         timings["chat: greeting start"] = await c.greeting()
-        dt, reply = await c.say("Do you bring your own cleaning supplies?")
+        dt, reply = await c.say("What should I bring to my appointment?")
         timings["chat: first reply words"] = dt
         assert reply, "empty reply"
         assert dt < 5, f"chat reply took {dt:.1f}s to start; text mode should not wait on TTS"
@@ -114,7 +114,7 @@ async def test_transfer(ctx, mode):
         timings[f"transfer-{mode}: greeting start"] = await c.greeting()
         t = time.monotonic()
         await c.room.local_participant.send_text(
-            "Your cleaner damaged my sofa, I want to speak to a manager.", topic="lk.chat")
+            "I was charged twice for my last visit and I want to complain to a person at the front desk.", topic="lk.chat")
         await asyncio.wait_for(c.agent_left.wait(), 45)
         timings[f"transfer-{mode}: agent left"] = time.monotonic() - t
         assert not c.disconnected.is_set(), "caller was disconnected instead of left waiting"

@@ -23,10 +23,11 @@ class Booking(Base):
     status: Mapped[str] = mapped_column(String(10), default="booked")  # booked | cancelled
     created_at: Mapped[datetime] = mapped_column(default=datetime.now)
 
-    # One live booking per slot; cancelled rows free the slot. The DB, not app code, stops double-booking.
+    # One live appointment per department per slot; cancelled rows free it. The DB, not app code, stops double-booking.
     __table_args__ = (
         Index(
-            "one_booking_per_slot",
+            "one_booking_per_department_slot",
+            "service",
             "start_at",
             unique=True,
             postgresql_where=text("status = 'booked'"),

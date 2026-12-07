@@ -27,19 +27,23 @@ def slot(h=10):
     return datetime.combine(next_weekday(), time(h)).isoformat()
 
 
-def book(c, h=10, phone="9876543210"):
-    return c.post("/bookings", json={"name": "Asha", "phone": phone, "service": "deep cleaning", "start_at": slot(h)})
+def book(c, h=10, phone="9876543210", service="dermatology"):
+    return c.post("/bookings", json={"name": "Asha", "phone": phone, "service": service, "start_at": slot(h)})
 
 
 def test_book_then_slot_disappears(client):
     assert book(client).status_code == 201
-    slots = client.get("/availability", params={"day": next_weekday().isoformat()}).json()["slots"]
+    day = next_weekday().isoformat()
+    slots = client.get("/availability", params={"day": day, "service": "dermatology"}).json()["slots"]
     assert slot(10) not in slots and slot(11) in slots
+    other = client.get("/availability", params={"day": day, "service": "cardiology"}).json()["slots"]
+    assert slot(10) in other  # capacity is per department
 
 
 def test_double_booking_refused(client):
     assert book(client).status_code == 201
     assert book(client, phone="9999999999").status_code == 409
+    assert book(client, phone="9999999999", service="dental").status_code == 201
 
 
 def test_cancel_frees_slot_and_reschedule(client):
@@ -52,7 +56,7 @@ def test_cancel_frees_slot_and_reschedule(client):
 
 def test_rejects_bad_input(client):
     assert book(client, h=20).status_code == 422  # after closing
-    bad = {"name": "A", "phone": "12", "service": "deep cleaning", "start_at": slot()}
+    bad = {"name": "A", "phone": "12", "service": "dermatology", "start_at": slot()}
     assert client.post("/bookings", json=bad).status_code == 422
 
 
@@ -90,7 +94,7 @@ def test_admin_needs_auth(client):
 
 
 def test_offset_time_is_converted_not_500(client):
-    r = client.post("/bookings", json={"name": "A", "phone": "9876543210", "service": "deep cleaning",
+    r = client.post("/bookings", json={"name": "A", "phone": "9876543210", "service": "dermatology",
                                        "start_at": slot(11) + "+05:30"})
     assert r.status_code in (201, 422)
 
@@ -103,12 +107,13 @@ def test_phone_mismatch_is_404(client):
 
 
 def test_service_must_finish_by_closing(client):
-    assert book(client, h=17).status_code == 422  # 4-hour deep clean at 5pm
-    assert book(client, h=14).status_code == 201  # 2pm-6pm fits
-    b = book(client, h=10).json()
-    assert client.patch(f"/bookings/{b['id']}", json={"start_at": slot(15)}).status_code == 422
+    assert book(client, h=16, service="health checkup").status_code == 422  # 2-hour checkup at 4pm
+    assert book(client, h=15, service="health checkup").status_code == 201  # 3pm-5pm fits
+    assert book(client, h=17).status_code == 422  # OPD closes at 5pm
+    b = book(client, h=10, service="health checkup").json()
+    assert client.patch(f"/bookings/{b['id']}", json={"start_at": slot(16)}).status_code == 422
     day = {"day": next_weekday().isoformat()}
-    assert slot(17) in client.get("/availability", params=day).json()["slots"]
-    deep = client.get("/availability", params={**day, "service": "deep cleaning"}).json()["slots"]
-    assert slot(13) in deep and slot(15) not in deep and slot(17) not in deep
+    assert slot(16) in client.get("/availability", params={**day, "service": "ent"}).json()["slots"]
+    chk = client.get("/availability", params={**day, "service": "health checkup"}).json()["slots"]
+    assert slot(14) in chk and slot(16) not in chk and slot(17) not in chk
     assert client.get("/availability", params={**day, "service": "car wash"}).status_code == 422
