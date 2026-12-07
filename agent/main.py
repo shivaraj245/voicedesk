@@ -93,7 +93,9 @@ async def entrypoint(ctx: JobContext):
         stt=groq.STT(model="whisper-large-v3-turbo", language="en"),  # free tier; VAD segments the audio
         llm=langchain.LLMAdapter(_SpokenOnly(graph), config={**config, "callbacks": [tokens]}),
         tts=tts(),
-        turn_handling={"turn_detection": EnglishModel()},  # semantic end-of-turn, runs locally
+        # semantic end-of-turn runs locally; VAD interruptions (LiveKit Cloud otherwise enables its adaptive detector,
+        # which held back the greeting in chat rooms)
+        turn_handling={"turn_detection": EnglishModel(), "interruption": {"mode": "vad"}},
     )
 
     tasks: set[asyncio.Task] = set()  # strong refs so fire-and-forget tasks aren't GC'd mid-run
@@ -174,7 +176,11 @@ async def entrypoint(ctx: JobContext):
 
     limit = asyncio.create_task(_time_limit())
     tasks.add(limit)
-    ctx.add_shutdown_callback(lambda: limit.cancel())
+
+    async def _stop_limit():  # shutdown callbacks must be async
+        limit.cancel()
+
+    ctx.add_shutdown_callback(_stop_limit)
 
 
 if __name__ == "__main__":

@@ -99,7 +99,7 @@
 
   /* chat = text only (no mic, no audio); voice = call (no text box) */
   .panel.chat #mic, .panel.chat #hang, .panel.chat #wave { display:none; }
-  .panel.voice #text { visibility:hidden; }
+  .panel.voice #text { visibility:hidden; } .panel.voice #send { display:none; }
   @media (max-width: 860px) {
     .wrap { padding:0 16px; }
     .hero { grid-template-columns:1fr; gap:32px; padding:32px 0 48px; }
@@ -215,6 +215,7 @@
   <form class="pf" id="form">
     <button type="button" class="round" id="mic" aria-label="Microphone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg></button>
     <input id="text" placeholder="Type a message…" autocomplete="off">
+    <button class="round on" id="send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"/></svg></button>
     <button type="button" class="round end" id="hang" aria-label="End call"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1a1 1 0 0 1-.56.9 11.5 11.5 0 0 0-2.66 1.85 1 1 0 0 1-1.41 0L.3 13.08a1 1 0 0 1 0-1.41A16.9 16.9 0 0 1 12 7c4.5 0 8.6 1.75 11.7 4.67a1 1 0 0 1 0 1.41l-2.48 2.49a1 1 0 0 1-1.41 0 11.3 11.3 0 0 0-2.67-1.85 1 1 0 0 1-.56-.9v-3.1A15 15 0 0 0 12 9Z"/></svg></button>
   </form>
 </div>
