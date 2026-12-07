@@ -230,12 +230,12 @@ const isAgent = (p) => !p.identity.startsWith("human-");
 
 function status(t) { $("status").textContent = t; }
 
-function bubble(id, who, text, append) {
+function bubble(id, who, text) {
   const log = $("log");
   log.querySelector(".empty")?.remove();
   let el = bubbles[id];
   if (!el) { el = bubbles[id] = document.createElement("div"); el.className = `msg ${who}`; log.append(el); }
-  el.textContent = append ? el.textContent + text : text;
+  el.textContent = text;
   log.scrollTop = log.scrollHeight;
 }
 
@@ -289,7 +289,10 @@ async function connect(g, m) {
       const who = from.identity === thisRoom.localParticipant.identity ? "user" : "agent";
       if (m === "chat" && who === "user") return;  // typed messages are already shown locally
       const id = reader.info.attributes?.["lk.segment_id"] || reader.info.id;
-      for await (const chunk of reader) bubble(id, who, chunk, who === "agent");
+      // A segment can arrive as one growing stream or as repeated streams each carrying the full text so far,
+      // so show this stream's text rather than appending to the bubble (appending showed messages twice).
+      let text = "";
+      for await (const chunk of reader) bubble(id, who, text += chunk);
     });
     // After a chat transfer the team member replies on the same topic the customer types on.
     thisRoom.registerTextStreamHandler("lk.chat", async (reader, from) => {

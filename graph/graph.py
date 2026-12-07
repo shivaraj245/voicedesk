@@ -81,7 +81,13 @@ def build_graph(llm=None, checkpointer=None):
 
     def after_tools(state: State):
         d = state.get("draft")
-        return "read_back" if d and not d["read_back"] else "agent"
+        if d and not d["read_back"]:
+            return "read_back"
+        # The model asked the caller something in the same message as its tool calls (e.g. "May I have your name?"
+        # plus a propose_booking with placeholders): the caller must answer first, so don't let it ask again.
+        caller = next(m for m in reversed(state["messages"]) if m.type == "ai")
+        spoken = caller.content.strip() if isinstance(caller.content, str) else ""
+        return END if spoken.endswith("?") else "agent"
 
     g = StateGraph(State)
     g.add_node("agent", agent)
@@ -89,6 +95,6 @@ def build_graph(llm=None, checkpointer=None):
     g.add_node("read_back", read_back)
     g.add_edge(START, "agent")
     g.add_conditional_edges("agent", after_agent, ["tools", END])
-    g.add_conditional_edges("tools", after_tools, ["read_back", "agent"])
+    g.add_conditional_edges("tools", after_tools, ["read_back", "agent", END])
     g.add_edge("read_back", END)
     return g.compile(checkpointer=checkpointer)

@@ -89,10 +89,10 @@ async function poll() {
   } catch (e) { $("queue").innerHTML = `<tr><td colspan="5" class="empty">Failed to load queue (${esc(e.message)}).</td></tr>`; }
 }
 
-function bubble(id, who, text, append, parent = $("log")) {
+function bubble(id, who, text, parent = $("log")) {
   let el = document.getElementById("seg-" + id);
   if (!el) { el = document.createElement("div"); el.id = "seg-" + id; el.className = `msg ${who}`; parent.append(el); }
-  el.textContent = append ? el.textContent + text : text;
+  el.textContent = text;
   $("log").scrollTop = $("log").scrollHeight;
 }
 
@@ -103,7 +103,7 @@ async function showHistory(roomName, box) {
       const r = await fetch("/calls?limit=100");
       const call = r.ok && (await r.json()).find(c => c.room === roomName);
       if (call?.transcript?.length) {
-        call.transcript.forEach(m => bubble("h" + seq++, m.role === "user" ? "them" : "ai", m.text, false, box));
+        call.transcript.forEach(m => bubble("h" + seq++, m.role === "user" ? "them" : "ai", m.text, box));
         return;
       }
     } catch {}
@@ -125,7 +125,8 @@ async function accept(id) {
   room.registerTextStreamHandler("lk.transcription", async (reader, from) => {
     const who = from.identity === room.localParticipant.identity ? "me" : "them";
     const seg = reader.info.attributes?.["lk.segment_id"] || reader.info.id;
-    for await (const chunk of reader) bubble(seg, who, chunk, true);
+    let text = "";  // a segment may be re-sent in full, so show this stream's text instead of appending
+    for await (const chunk of reader) bubble(seg, who, text += chunk);
   });
   // Chat rooms: the customer page sends typed text on this topic.
   room.registerTextStreamHandler("lk.chat", async (reader, from) => {

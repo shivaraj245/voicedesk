@@ -159,3 +159,21 @@ def test_tool_exception_becomes_message(monkeypatch):
         assert state["messages"][-2].content.startswith("Error: ConnectError") and spoken.startswith("Sorry")
 
     LOOP.run_until_complete(run())
+
+
+def test_question_with_tool_call_is_asked_once():
+    api_up_and_phone()
+    script = iter([
+        AIMessage("May I have your name and phone number?", tool_calls=[{"name": "propose_booking", "id": "x1", "args": {
+            "name": "[name]", "phone": "[phone]", "service": "dermatology", "start_at": free_slot()}}]),
+        AIMessage("Could you please give me your name and phone number?"),  # must not be reached this turn
+    ])
+    g = build_graph(llm=ScriptedLLM(messages=script, disable_streaming=True), checkpointer=InMemorySaver())
+    cfg = {"configurable": {"thread_id": uuid.uuid4().hex}}
+
+    async def run():
+        spoken, state = await say(g, cfg, "1 PM please")
+        assert spoken == "May I have your name and phone number?", spoken
+        assert state["messages"][-1].content.startswith("Invalid phone")
+
+    LOOP.run_until_complete(run())
