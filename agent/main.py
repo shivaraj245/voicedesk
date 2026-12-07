@@ -1,4 +1,4 @@
-"""VoiceDesk LiveKit worker: Groq Whisper STT -> LangGraph (graph/) -> Kokoro TTS (local), one job per room.
+"""VoiceDesk LiveKit worker: Groq Whisper STT -> LangGraph (graph/) -> Groq Orpheus or local Kokoro TTS, one job per room.
 
 Run: python -m agent.main dev   (or `console` to talk in the terminal)
 """
@@ -49,6 +49,14 @@ class _SpokenOnly:
                 yield item
 
 
+def tts():
+    """TTS_PROVIDER=groq: Orpheus on Groq (~1 s, accept its terms once in the Groq console). kokoro: local CPU, keyless."""
+    if os.getenv("TTS_PROVIDER", "groq") == "groq":
+        return groq.TTS(voice=os.getenv("GROQ_TTS_VOICE", "autumn"))
+    return lk_openai.TTS(base_url=os.getenv("TTS_BASE_URL", "http://localhost:8880/v1"), api_key="not-needed",
+                         model="kokoro", voice=os.getenv("TTS_VOICE", "af_heart"))
+
+
 @server.rtc_session()
 async def entrypoint(ctx: JobContext):
     started = datetime.now()
@@ -79,8 +87,7 @@ async def entrypoint(ctx: JobContext):
         vad=ctx.proc.userdata["vad"],
         stt=groq.STT(model="whisper-large-v3-turbo", language="en"),  # free tier; VAD segments the audio
         llm=langchain.LLMAdapter(_SpokenOnly(graph), config={**config, "callbacks": [tokens]}),
-        tts=lk_openai.TTS(base_url=os.getenv("TTS_BASE_URL", "http://localhost:8880/v1"), api_key="not-needed",
-                          model="kokoro", voice=os.getenv("TTS_VOICE", "af_heart")),
+        tts=tts(),
         turn_handling={"turn_detection": EnglishModel()},  # semantic end-of-turn, runs locally
     )
 

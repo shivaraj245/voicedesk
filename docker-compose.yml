@@ -46,6 +46,7 @@ services:
       TZ: Asia/Kolkata
       TTS_BASE_URL: http://tts:8880/v1
       QDRANT_URL: http://qdrant:6333
+      TTS_PROVIDER: ${TTS_PROVIDER:-groq}  # groq (Orpheus) | kokoro (local)
       TTS_VOICE: af_heart  # Kokoro voice
     depends_on: [api, livekit, tts, qdrant]
 
