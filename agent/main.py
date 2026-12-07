@@ -12,6 +12,7 @@ import httpx
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from livekit.agents import Agent, AgentServer, AgentSession, JobContext, JobProcess, cli, room_io
+from livekit.agents import tts as lk_tts
 from livekit.plugins import groq, langchain, silero
 from livekit.plugins import openai as lk_openai
 from livekit.plugins.turn_detector.english import EnglishModel
@@ -50,11 +51,14 @@ class _SpokenOnly:
 
 
 def tts():
-    """TTS_PROVIDER=groq: Orpheus on Groq (~1 s, accept its terms once in the Groq console). kokoro: local CPU, keyless."""
-    if os.getenv("TTS_PROVIDER", "groq") == "groq":
-        return groq.TTS(voice=os.getenv("GROQ_TTS_VOICE", "autumn"))
-    return lk_openai.TTS(base_url=os.getenv("TTS_BASE_URL", "http://localhost:8880/v1"), api_key="not-needed",
-                         model="kokoro", voice=os.getenv("TTS_VOICE", "af_heart"))
+    """TTS_PROVIDER=groq (default): Orpheus on Groq (~1 s; accept its terms once in the Groq console), falling back to
+    local Kokoro if Groq errors (rate limit, outage). TTS_PROVIDER=kokoro: local CPU only, keyless."""
+    kokoro = lk_openai.TTS(base_url=os.getenv("TTS_BASE_URL", "http://localhost:8880/v1"), api_key="not-needed",
+                           model="kokoro", voice=os.getenv("TTS_VOICE", "af_heart"))
+    if os.getenv("TTS_PROVIDER", "groq") != "groq":
+        return kokoro
+    return lk_tts.FallbackAdapter([groq.TTS(voice=os.getenv("GROQ_TTS_VOICE", "autumn")), kokoro], max_retry_per_tts=1,
+                                  sample_rate=48000)  # Groq plugin is 48 kHz; Kokoro gets upsampled
 
 
 @server.rtc_session()
